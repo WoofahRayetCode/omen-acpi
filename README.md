@@ -28,11 +28,10 @@ remain available and unchanged.
 > prevent Linux from booting or cause instability, data loss, abnormal thermal
 > behaviour or the need for manual recovery.
 
-For the separate `SystemCMOS` error from `\TAAD._GRT`, the toolkit ships an
-optional Linux 7.3.6 kernel patch. With the patched kernel installed,
-`omen-acpi refresh combined` adds **zz-OMEN ACPI Combined + SystemCMOS**
-for an existing Combined installation. `omen-acpi doctor` shows clock-check
-results for stock kernel updates on board 8E35. See the [patch and hardware test instructions](patches/README.md#systemcmos-on-linux-736).
+On HP OMEN board `8E35`, the ACPI clock can also fail with a `SystemCMOS`
+error in `\TAAD._GRT`. This branch includes a tested Linux 7.3.6 kernel
+patch, an optional Combined boot entry, and a clock check for future stock
+kernel updates. See [Using the SystemCMOS kernel](#using-the-systemcmos-kernel).
 
 ## What the project changes
 
@@ -312,10 +311,10 @@ omen-acpi
 The adjacent checksum verifies the downloaded archive. The internal `SHA256SUMS`
 verifies every packaged file. Both checks must pass.
 
-### Current `main`
+### Install this fork’s SystemCMOS branch
 
 ```bash
-git clone https://github.com/paolo-de-marinis/omen-acpi.git
+git clone --branch systemcmos-linux-7.3.6 https://github.com/WoofahRayetCode/omen-acpi.git
 cd omen-acpi
 sha256sum -c SHA256SUMS
 sudo ./install.sh
@@ -369,6 +368,8 @@ The toolkit adds entries; it does not replace the normal ones.
 | `linux-cachyos-fallback`, `linux-cachyos-lts-fallback`         | normal fallbacks; detected but not cloned                                               |
 | `zz-OMEN ACPI S5`, `zz-OMEN ACPI S5 LTS`                       | S5-only override for standard/LTS                                                       |
 | `zz-OMEN ACPI Combined`, `zz-OMEN ACPI Combined LTS`           | Combined override for standard/LTS                                                      |
+| `linux-cachyos-systemcmos` | patched kernel with the stock DSDT |
+| `zz-OMEN ACPI Combined + SystemCMOS` | patched kernel and its matching initramfs with the Combined DSDT |
 | `zz-OMEN ACPI stock recovery`                                  | emergency entry created from the trusted snapshot only when the normal entry is missing |
 
 Pre-2.5.0 titles (`zz-omen-acpi-s5-test` and the other machine-id names) remain
@@ -378,7 +379,44 @@ prefix keeps the experimental entries after the stock `linux-cachyos*` names.
 Each experimental entry reuses the stock kernel and ordered stock initramfs
 paths and prepends one variant-specific ACPI early CPIO.
 
+### Using the SystemCMOS kernel
+
+Install the toolkit from this branch and install a separately built
+`linux-cachyos-systemcmos` kernel with matching external modules. The
+[kernel patch guide](patches/README.md#systemcmos-on-linux-736) covers source
+preparation and the stock-DSDT test. Once the patched kernel has its own
+Limine entry and the Combined variant is installed, run:
+
+```bash
+omen-acpi refresh combined
+omen-acpi status combined
+```
+
+Select **zz-OMEN ACPI Combined + SystemCMOS** in Limine. After boot, use
+`uname -r` to check the kernel release and `omen-acpi status combined` to
+confirm the active DSDT. Read the ACPI clock with
+`cat /sys/bus/platform/devices/ACPI000E:00/time`.
+
+On November 30, 2026, the HP OMEN 16-ap0053dx (board `8E35`, BIOS `F.13`)
+returned valid readings from both clocks on `7.3.6-3-cachyos-systemcmos` with
+the stock DSDT. The original SystemCMOS error cleared. The Combined DSDT also
+cleared the WQBZ buffer error in a separate boot on the standard kernel.
+Hardware verification of the paired entry is still pending.
+
 ## Keeping entries current through updates
+
+On board `8E35`, a newly installed standard or LTS kernel image appears in
+`omen-acpi doctor` as **awaiting verification**. Boot that kernel's ordinary
+stock entry to let `omen-acpi-systemcmos.service` check its ACPI clock.
+
+| Doctor result | Meaning |
+| --- | --- |
+| **clock works** | The ACPI clock returned a plausible timestamp. |
+| **patch review needed** | The read failed with an I/O error and reproduced the missing VRTC handler and `_GRT` diagnostics. Review the patch for this kernel release. |
+| **inconclusive** | The check could not establish either outcome. It retries on the next eligible boot. |
+
+Run `journalctl -b -u omen-acpi-systemcmos.service` for the current boot's
+check. Kernel rebuilds are manual.
 
 Installation adds two owned maintenance hooks:
 
