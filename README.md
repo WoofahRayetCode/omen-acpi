@@ -418,17 +418,21 @@ On the `3.3` boot, the loaded NVIDIA module matched the tested build and
 `nvidia-smi` reported GPU temperature and power draw. Both packages report
 `7.3.6-3.1-cachyos-systemcmos` from `uname -r`.
 
-On AC power, the same machine completed two further checks with `7.3.6-3.3`:
+On both AC and battery power, the same machine completed the profile sequence
+Balanced → Power Saver → Performance → Balanced with `7.3.6-3.3`. After each
+switch, the firmware reported the expected setting (`low-power`, `performance`,
+then `balanced`), and `nvidia-smi` returned GPU temperature and power draw.
 
-- **Power profiles.** Switching from Balanced to Power Saver, then Performance,
-  then back to Balanced produced the firmware settings `low-power`,
-  `performance`, and `balanced` in order. After each switch, `nvidia-smi`
-  returned GPU temperature and power draw.
-- **Suspend/resume.** The kernel logged one `s2idle` cycle with 35 seconds
-  between entry and exit. Balanced remained active after wake, and
-  `nvidia-smi` reported 43.4 °C and 25.0 W.
+The kernel logged one `s2idle` suspend/resume cycle on each power source.
+During the battery test, AC and USB power were offline and the laptop
+reported discharging before suspend and after wake.
 
-Across the profile changes and the suspend/resume cycle, the kernel journal
+| Power source | Suspend entry to exit | Profile after wake | GPU temperature after wake | GPU power draw after wake |
+| --- | --- | --- | --- | --- |
+| AC | 35 seconds | Balanced | 43.4 °C | 25.0 W |
+| Battery | 33 seconds | Balanced | 41.0 °C | 16.86 W |
+
+Across the profile changes and both suspend/resume cycles, the kernel journal
 recorded zero target-temperature or platform-power-mode BIOS assertions,
 PPMD read failures, or NVIDIA Xid errors.
 
