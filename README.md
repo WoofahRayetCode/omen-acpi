@@ -416,9 +416,21 @@ builds of `linux-cachyos-systemcmos` isolated the startup assertions.
 
 On the `3.3` boot, the loaded NVIDIA module matched the tested build and
 `nvidia-smi` reported GPU temperature and power draw. Both packages report
-`7.3.6-3.1-cachyos-systemcmos` from `uname -r`. This test covered startup
-and telemetry on one machine. Suspend/resume and power-profile changes
-remain untested.
+`7.3.6-3.1-cachyos-systemcmos` from `uname -r`.
+
+On AC power, the same machine completed two further checks with `7.3.6-3.3`:
+
+- **Power profiles.** Switching from Balanced to Power Saver, then Performance,
+  then back to Balanced produced the firmware settings `low-power`,
+  `performance`, and `balanced` in order. After each switch, `nvidia-smi`
+  returned GPU temperature and power draw.
+- **Suspend/resume.** The kernel logged one `s2idle` cycle with 35 seconds
+  between entry and exit. Balanced remained active after wake, and
+  `nvidia-smi` reported 43.4 °C and 25.0 W.
+
+Across the profile changes and the suspend/resume cycle, the kernel journal
+recorded zero target-temperature or platform-power-mode BIOS assertions,
+PPMD read failures, or NVIDIA Xid errors.
 
 The [NVIDIA patch guide](patches/README.md#nvidia-open-kernel-modules-6207304)
 covers applying the cumulative driver patch and checking the boot journal.
