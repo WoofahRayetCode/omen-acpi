@@ -461,10 +461,16 @@ seconds on battery. GPU utilization samples bracketing each transition were:
 All 262,144 output values matched expectations. After the run, `nvidia-smi`
 responded and the battery resumed charging.
 
+On AC power with the Balanced profile, the GPU was at 98% utilization before
+a 32-second `s2idle` cycle. After wake, the same process used its original
+CUDA context to clear the output buffer and complete 33,486 new kernel
+launches in eight seconds. All 262,144 output values matched expectations,
+and `nvidia-smi` remained responsive.
+
 The kernel journal recorded zero target-temperature or platform-power-mode
 BIOS assertions, PPMD read failures, or NVIDIA Xid errors across the profile
-changes, both suspend/resume cycles, both charger cycles, and the intervals
-during and immediately after all three CUDA runs.
+changes, all three suspend/resume cycles, both charger cycles, and the
+intervals during and immediately after all four CUDA runs.
 
 The [NVIDIA patch guide](patches/README.md#nvidia-open-kernel-modules-6207304)
 covers applying the cumulative driver patch and checking the boot journal.
