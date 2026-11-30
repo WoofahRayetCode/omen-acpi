@@ -10,6 +10,9 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
+import re
+import subprocess
 import datetime as dt
 import json
 import os
@@ -17,10 +20,13 @@ from pathlib import Path
 import shutil
 import stat
 import tempfile
+import time
 
 
 VARIANTS = ("s5", "combined", "s5-vfio")
 HOOKS = {
+    "/etc/systemd/system/omen-acpi-systemcmos.service": ("alpm/omen-acpi-systemcmos.service", 0o644),
+    "/etc/systemd/system/multi-user.target.d/70-omen-acpi-systemcmos.conf": ("alpm/70-omen-acpi-systemcmos.conf", 0o644),
     "/etc/pacman.d/hooks/99-omen-acpi-refresh.hook": ("alpm/99-omen-acpi-refresh.hook", 0o644),
     "/etc/boot/hooks/post.d/85-omen-acpi-refresh": ("alpm/85-omen-acpi-refresh", 0o755),
 }
@@ -268,7 +274,114 @@ def record(variant: str, code: int, caller: str) -> None:
     atomic(path, (json.dumps(data, indent=2) + "\n").encode(), 0o600)
 
 
+RTC_PENDING = "awaiting verification"
+
+
+def rtc_read_result(read: subprocess.CompletedProcess, messages: str) -> str:
+    missing_handler = "No handler for Region [VRTC]" in messages and "[SystemCMOS]" in messages
+    if read.returncode:
+        if missing_handler and r"\TAAD._GRT" in messages and "Input/output error" in read.stderr:
+            return "patch review needed"
+        return "inconclusive"
+    try:
+        year, month, day, hour, minute, second, zone, daylight = map(int, read.stdout.strip().split(":"))
+        timestamp = dt.datetime(year, month, day, hour, minute, second)
+    except ValueError:
+        return "inconclusive"
+    if abs(timestamp.year - dt.datetime.now(dt.timezone.utc).year) > 1 or missing_handler:
+        return "inconclusive"
+    return "clock works"
+
+
+def probe_rtc() -> str:
+    # Capture a journal cursor before touching sysfs. Earlier boots and
+    # unrelated historical failures must not influence this read.
+    clock = Path("/sys/bus/platform/devices/ACPI000E:00/time")
+    for _ in range(10):
+        if clock.exists():
+            break
+        time.sleep(1)
+    else:
+        return "inconclusive"
+    journal = ["/usr/bin/journalctl", "-b", "-k", "--no-pager", "-q"]
+    try:
+        marker = subprocess.check_output(journal + ["-n", "1", "--show-cursor"], text=True, timeout=5)
+        cursor = re.search(r"^-- cursor: (\S+)$", marker, re.MULTILINE)
+        if not cursor:
+            return "inconclusive"
+        read = subprocess.run(["/usr/bin/cat", str(clock)],
+                              capture_output=True, text=True, timeout=8, env={**os.environ, "LC_ALL": "C"})
+        subprocess.run(["/usr/bin/journalctl", "--sync"], check=True, timeout=5)
+        messages = subprocess.check_output(journal + ["--after-cursor", cursor[1]], text=True, timeout=5)
+        return rtc_read_result(read, messages)
+    except (OSError, subprocess.SubprocessError):
+        return "inconclusive"
+
+
+def rtc_inventory(action: str) -> None:
+    import fcntl  # The hardware probe runs only on Linux.
+
+    board = rooted("/sys/class/dmi/id/board_name")
+    if not board.is_file() or board.read_text().strip() != "8E35":
+        return
+    bios = rooted("/sys/class/dmi/id/bios_version").read_text().strip()
+    state = rooted("/var/lib/omen-acpi-systemcmos/results.json")
+    if action != "status":
+        parents(state, create=True)
+    if not state.parent.exists():
+        lock = None
+    else:
+        parents(state)
+        lock = os.open(state.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        if lock is not None:
+            fcntl.flock(lock, fcntl.LOCK_SH if action == "status" else fcntl.LOCK_EX)
+        saved = json.loads(read_optional(state) or b"{}")
+        current = {}
+        for pkgbase in sorted(rooted("/usr/lib/modules").glob("*/pkgbase")):
+            package = pkgbase.read_text().strip()
+            if package not in ("linux-cachyos", "linux-cachyos-lts"):
+                continue
+            release = pkgbase.parent.name
+            image = pkgbase.parent / "vmlinuz"
+            if not image.is_file():
+                print(f"SystemCMOS {release}: inconclusive (missing kernel image)")
+                continue
+            with image.open("rb") as stream:
+                digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            previous = saved.get(release, {})
+            result = RTC_PENDING
+            if previous.get("sha256") == digest and previous.get("bios") == bios:
+                result = previous["result"]
+            if action == "rtc-verify" and release == os.uname().release and result in (RTC_PENDING, "inconclusive"):
+                cmdline = rooted("/proc/cmdline").read_text().split()
+                boot = re.search(r"^btime (\d+)$", rooted("/proc/stat").read_text(), re.MULTILINE)
+                # A reinstall with the same release can replace the on-disk kernel mid-boot.
+                if (boot and image.stat().st_ctime < int(boot[1])
+                        and not any(word.startswith("omen_acpi.") for word in cmdline)
+                        and not int(rooted("/proc/sys/kernel/tainted").read_text()) & (1 << 8)):
+                    try:
+                        with rooted("/sys/firmware/acpi/tables/DSDT").open("rb") as table:
+                            header = table.read(36)
+                    except OSError:
+                        header = b""
+                    if (len(header) == 36 and header[:4] == b"DSDT"
+                            and header[10:16] == b"HPQOEM" and header[16:24].rstrip(b" \0") == b"8E35"
+                            and int.from_bytes(header[24:28], "little") == 0x01072009):
+                        result = probe_rtc()
+                    else:
+                        result = "inconclusive"
+            current[release] = {"sha256": digest, "bios": bios, "result": result}
+            print(f"SystemCMOS {release}: {result}")
+        if action != "status" and current != saved:
+            atomic(state, (json.dumps(current, sort_keys=True) + "\n").encode(), 0o644)
+    finally:
+        if lock is not None:
+            os.close(lock)
+
+
 def status(source: Path) -> int:
+    rtc_inventory("status")
     failed = False
     for name, (relative, mode) in HOOKS.items():
         try:
@@ -303,7 +416,7 @@ def status(source: Path) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=("prepare", "apply", "rollback", "repair", "status", "record"))
+    parser.add_argument("action", choices=("prepare", "apply", "rollback", "repair", "status", "record", "rtc-pending", "rtc-verify"))
     parser.add_argument("--source", type=Path)
     parser.add_argument("--previous", type=Path)
     parser.add_argument("--transaction", type=Path)
@@ -314,7 +427,9 @@ def main() -> int:
     args = parser.parse_args()
     if os.geteuid() != owner():
         raise Failure("maintenance manager must run as root")
-    if args.action == "prepare":
+    if args.action in ("rtc-pending", "rtc-verify"):
+        rtc_inventory(args.action)
+    elif args.action == "prepare":
         if args.source is None or args.previous is None or args.transaction is None:
             parser.error("prepare requires --source, --previous and --transaction")
         prepare(args.source, args.previous, args.transaction, args.remove)

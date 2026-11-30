@@ -12,6 +12,7 @@ Operation = Remove
 Type = Package
 Target = linux-cachyos
 Target = linux-cachyos-lts
+Target = linux-cachyos-systemcmos
 Target = linux-cachyos-nvidia-open
 Target = linux-cachyos-lts-nvidia-open
 Target = linux-cachyos-headers

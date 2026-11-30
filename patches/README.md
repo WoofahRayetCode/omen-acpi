@@ -195,8 +195,28 @@ For a CachyOS package build, apply the patch during the kernel recipe's
 `prepare()` step after unpacking the sources. Use a distinct package name
 and kernel release so the test kernel has its own modules directory and
 boot entry. Build matching external modules such as NVIDIA for that release.
-Boot the test kernel with the stock DSDT. Selecting the toolkit's Combined
-entry alone uses the kernel already associated with that entry.
+For the first test, boot the test kernel with the stock DSDT. After installing
+the patched kernel package and the Combined variant, run
+`omen-acpi refresh combined`. Select **zz-OMEN ACPI Combined + SystemCMOS**
+to boot its kernel and matching initramfs with the Combined early ACPI image.
+The ordinary Combined and Combined LTS entries use their respective kernels.
+
+### Check future stock kernels
+
+On board 8E35, the Pacman refresh hook inventories installed standard and LTS
+kernels. A new image or BIOS version starts as **awaiting verification**.
+On a stock boot the systemd service checks the running release against the
+installed image and the original DSDT revision. It reads the ACPI clock and
+examines kernel messages emitted during the read. Run `omen-acpi doctor` to
+see results by release, or `journalctl -b -u omen-acpi-systemcmos.service`
+for the boot check.
+
+**Clock works** means the device returned a plausible time. **Patch review
+needed** means the read failed with an I/O error and reproduced the VRTC and
+`_GRT` diagnostics. **Inconclusive** covers other failures and is retried on
+the next eligible boot. Kernel rebuilding remains a manual decision. Boot the
+ordinary stock kernel you want to evaluate, even when a patched Combined
+entry is available.
 
 ### Verify on the test boot
 

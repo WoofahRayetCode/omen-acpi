@@ -130,6 +130,25 @@ class KernelEntriesTest(unittest.TestCase):
             if item["title"] in names and item["level"] == 2
         ]
 
+    def test_combined_uses_systemcmos_kernel_and_its_modules(self):
+        self.write_stock(("linux-cachyos", entries.SYSTEMCMOS))
+        self.sync("combined")
+        config = (self.esp / "limine.conf").read_text()
+        item, = [e for e in entries.parse_entries(config)
+                 if e["title"] == "zz-OMEN ACPI Combined + SystemCMOS"]
+        kernel, cmdline, modules = entries.boot_fields(item)
+        self.assertIn("/linux-cachyos-systemcmos/vmlinuz#", kernel)
+        self.assertIn("omen_acpi.variant=combined", cmdline)
+        self.assertIn("/combined/early.cpio#", modules[0])
+        self.assertIn("/linux-cachyos-systemcmos/initramfs#", modules[-1])
+        self.sync("combined")
+        self.assertEqual(config, (self.esp / "limine.conf").read_text())
+        self.assertEqual(entries.status(self.esp, self.state, "combined"), 0)
+        entries.remove(self.esp, self.state, "combined")
+        (self.state / "kernel-entries.json").unlink()
+        self.sync("s5")
+        self.assertEqual(self.managed_titles(), ["zz-OMEN ACPI S5"])
+
     def test_standard_only_is_idempotent_and_preserves_stock(self):
         before_stock = self.stock_block("linux-cachyos")
         self.write_stock(("linux-cachyos",))

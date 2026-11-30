@@ -213,6 +213,8 @@ release_files=(
     scripts/03-manage-limine-entry.sh
     packaging/99-omen-acpi-refresh.hook
     packaging/85-omen-acpi-refresh
+    packaging/omen-acpi-systemcmos.service
+    packaging/70-omen-acpi-systemcmos.conf
     scripts/07-maintenance.py
     scripts/08-locks.sh
     tests/test_maintenance.py
@@ -379,6 +381,9 @@ install -o root -g root -m 0644 \
 install -o root -g root -m 0755 \
     "$source_snapshot/packaging/85-omen-acpi-refresh" \
     "$app_stage/alpm/85-omen-acpi-refresh"
+install -o root -g root -m 0644 \
+    "$source_snapshot/packaging/omen-acpi-systemcmos.service" \
+    "$source_snapshot/packaging/70-omen-acpi-systemcmos.conf" "$app_stage/alpm/"
 hook_transaction="$source_snapshot/hooks-transaction"
 install -d -m 0700 "$hook_transaction"
 python3 "$source_snapshot/scripts/07-maintenance.py" prepare \

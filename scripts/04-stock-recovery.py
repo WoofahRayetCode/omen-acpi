@@ -359,7 +359,7 @@ def normal_entries(text: str) -> list[dict]:
             if (
                 "linux-cachyos" not in searchable
                 or historical(item)
-                or any(word in searchable for word in ("fallback", "snapshot", "omen-acpi"))
+                or any(word in searchable for word in ("fallback", "snapshot", "omen-acpi", "linux-cachyos-systemcmos"))
             ):
                 continue
             kernel_id = (

@@ -29,7 +29,10 @@ remain available and unchanged.
 > behaviour or the need for manual recovery.
 
 For the separate `SystemCMOS` error from `\TAAD._GRT`, the toolkit ships an
-optional Linux 7.3.6 kernel patch. See the [patch and hardware test instructions](patches/README.md#systemcmos-on-linux-736).
+optional Linux 7.3.6 kernel patch. With the patched kernel installed,
+`omen-acpi refresh combined` adds **zz-OMEN ACPI Combined + SystemCMOS**
+for an existing Combined installation. `omen-acpi doctor` shows clock-check
+results for stock kernel updates on board 8E35. See the [patch and hardware test instructions](patches/README.md#systemcmos-on-linux-736).
 
 ## What the project changes
 
