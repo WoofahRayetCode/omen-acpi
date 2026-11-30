@@ -401,7 +401,27 @@ On November 30, 2026, the HP OMEN 16-ap0053dx (board `8E35`, BIOS `F.13`)
 returned valid readings from both clocks on `7.3.6-3-cachyos-systemcmos` with
 the stock DSDT. The original SystemCMOS error cleared. The Combined DSDT also
 cleared the WQBZ buffer error in a separate boot on the standard kernel.
-Hardware verification of the paired entry is still pending.
+The paired **Combined + SystemCMOS** entry subsequently booted on this machine.
+
+### NVIDIA BIOS queries on the paired entry
+
+The same machine booted the paired entry with an RTX 5060 Laptop GPU and
+NVIDIA open kernel modules 620.73.04 on November 30, 2026. Two successive
+builds of `linux-cachyos-systemcmos` isolated the startup assertions.
+
+| Package version | Boot result |
+| --- | --- |
+| `7.3.6-3.2` | The target-temperature assertion cleared. One platform-power-mode assertion remained. |
+| `7.3.6-3.3` | Both assertions cleared. The boot journal also had zero PPMD read failures and zero NVIDIA Xid errors. |
+
+On the `3.3` boot, the loaded NVIDIA module matched the tested build and
+`nvidia-smi` reported GPU temperature and power draw. Both packages report
+`7.3.6-3.1-cachyos-systemcmos` from `uname -r`. This test covered startup
+and telemetry on one machine. Suspend/resume and power-profile changes
+remain untested.
+
+The [NVIDIA patch guide](patches/README.md#nvidia-open-kernel-modules-6207304)
+covers applying the cumulative driver patch and checking the boot journal.
 
 ## Keeping entries current through updates
 

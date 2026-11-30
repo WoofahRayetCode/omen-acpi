@@ -235,3 +235,35 @@ the primary clock remained readable, both RTCs registered, and the kernel log
 showed no SystemCMOS or TAAD errors. This hardware check covered clock reads
 on one machine. Wake alarms, suspend/resume and an LTS kernel patch remain
 untested. To return to the previous kernel, select its stock boot entry.
+
+## NVIDIA open kernel modules 620.73.04
+
+The [tested driver patch](nvidia-620.73.04-pshare-ppmd.patch) initializes the
+firmware sensor counters before processing the first PowerShare status update.
+A shared limit notification can request a platform power mode (PPMD) read
+even when only a target temperature is available. The driver skips that read
+when the firmware capability mask is valid, omits PPMD, and no override is
+active. A failed read otherwise retains its assertion and logs the capability
+mask for diagnosis.
+
+Apply the cumulative patch once to clean NVIDIA open module sources for
+620.73.04. From the toolkit checkout or its installed documentation directory:
+
+```bash
+nv_tree=/path/to/NVIDIA-kernel-module-source-620.73.04
+nv_patch=$(realpath patches/nvidia-620.73.04-pshare-ppmd.patch)
+git -C "$nv_tree" apply --check "$nv_patch" &&
+    git -C "$nv_tree" apply "$nv_patch"
+```
+
+Build and install the matching NVIDIA modules for the target kernel and boot
+the paired entry. Check the installed package, GPU telemetry and boot journal:
+
+```bash
+pacman -Q linux-cachyos-systemcmos
+nvidia-smi
+journalctl -b -k --no-pager | grep -Ei 'PPMD read failed|failed to get (target temp|platform power mode) from SBIOS|NVRM:.*Xid'
+```
+
+The tested `7.3.6-3.3` package returned GPU telemetry and the journal filter
+printed no matches.

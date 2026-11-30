@@ -1,0 +1,50 @@
+--- a/src/nvidia/src/kernel/platform/platform_request_handler_ctrl.c
++++ b/src/nvidia/src/kernel/platform/platform_request_handler_ctrl.c
+@@ -1167,9 +1167,6 @@
+     }
+     if (pPfmreqhndlrData->PFMREQHNDLRACPIData.bPfmReqHndlrSupported)
+     {
+-        // call PSHARESTATUS to get the initial values.
+-        _pfmreqhndlrCallPshareStatus(pPlatformRequestHandler, NV_TRUE);
+-
+         // PShare param is available, determine which sensors it is reporting.
+         pPShareParams = portMemAllocNonPaged(sizeof(PFM_REQ_HNDLR_PSHAREDATA));
+         if (NULL != pPShareParams)
+@@ -1222,6 +1219,9 @@
+             portMemFree(pPShareParams);
+         }
+ 
++        // A pending limit update can sample TGPU and PPMD immediately.
++        // Discover and initialize their counters before processing the status.
++        _pfmreqhndlrCallPshareStatus(pPlatformRequestHandler, NV_TRUE);
+     }
+ 
+     // as long as there is an PlatformRequestHandler object, these counters should always be available.
+@@ -2110,11 +2110,24 @@
+     NV2080_PLATFORM_POWER_MODE_CHANGE_STATUS params = { 0 };
+     NvU32 info32 = 0;
+ 
+-    status = pfmreqhndlrGetPerfSensorCounterById(pPlatformRequestHandler,
+-        PFM_REQ_HNDLR_LIMIT(PFM_REQ_HNDLR_PPMD_SENSOR),
+-        &counterVal);
++    PFM_REQ_HNDLR_SENSOR_DATA *pData = &pPlatformRequestHandler->sensorData;
++    const NvU32 counterId = PFM_REQ_HNDLR_LIMIT(PFM_REQ_HNDLR_PPMD_SENSOR);
++
++    // A shared limit notification can refer to TGPU alone.
++    if (PFM_REQ_HNDLR_IS_COUNTER_VALID(pPlatformRequestHandler, PFM_REQ_HNDLR_AVAIL_SENSOR_MSK) &&
++        !FLD_TEST_DRF(0000_CTRL_PFM_REQ_HNDLR, _PSHARE_PARAMS_STATUS, _PPMD, _TRUE,
++                      pData->PFMREQHNDLRShareParamsAvailMask) &&
++        !pData->PFMREQHNDLRSensorCache[counterId].bOverridden)
++    {
++        return NV_ERR_NOT_SUPPORTED;
++    }
++
++    status = pfmreqhndlrGetPerfSensorCounterById(pPlatformRequestHandler, counterId, &counterVal);
+     if (status != NV_OK)
+     {
++        NV_PRINTF(LEVEL_ERROR, "PPMD read failed: init=%u capabilityValid=%u mask=0x%x counterInvalid=%u\n",
++                  (NvU32)bInit, (NvU32)PFM_REQ_HNDLR_IS_COUNTER_VALID(pPlatformRequestHandler, PFM_REQ_HNDLR_AVAIL_SENSOR_MSK),
++                  pData->PFMREQHNDLRShareParamsAvailMask, (NvU32)pData->PFMREQHNDLRSensorCache[counterId].bInvalid);
+         NV_ASSERT_OK_FAILED("PlatformRequestHandler failed to get platform power mode from SBIOS", status);
+         goto _pfmreqhndlrUpdatePpmdLimit_exit;
+     }

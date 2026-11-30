@@ -206,6 +206,7 @@ release_files=(
     install.sh
     omen-acpi
     patches/README.md
+    patches/nvidia-620.73.04-pshare-ppmd.patch
     patches/systemcmos-per-device-linux-7.3.6.patch
     scripts/00-probe-boot.sh
     scripts/01-collect-acpi.sh
@@ -405,6 +406,7 @@ install -o root -g root -m 0644 \
     "$doc_stage/"
 install -o root -g root -m 0644 \
     "$source_snapshot/patches/README.md" \
+    "$source_snapshot/patches/nvidia-620.73.04-pshare-ppmd.patch" \
     "$source_snapshot/patches/systemcmos-per-device-linux-7.3.6.patch" \
     "$doc_stage/patches/"
 chmod 0755 "$doc_stage"
