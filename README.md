@@ -475,23 +475,26 @@ expectations, and `nvidia-smi` remained responsive. During the battery test,
 the laptop reported discharging with AC and USB power offline before suspend,
 after wake, and when the workload finished.
 
-On AC power, the laptop switched power profiles during a continuous 60-second
-CUDA run. The firmware reported the expected setting after each switch.
+The laptop switched power profiles during two continuous 60-second CUDA runs,
+one on AC and one on battery. The firmware reported the expected setting after
+each switch. GPU utilization readings before and after each switch were:
 
-| Profile change | Firmware setting | GPU utilization before | GPU utilization after |
+| Profile change | Firmware setting | AC utilization (before → after) | Battery utilization (before → after) |
 | --- | --- | --- | --- |
-| Balanced → Power Saver | `low-power` | 96% | 95% |
-| Power Saver → Performance | `performance` | 95% | 96% |
-| Performance → Balanced | `balanced` | 96% | 96% |
+| Balanced → Power Saver | `low-power` | 96% → 95% | 99% → 99% |
+| Power Saver → Performance | `performance` | 95% → 96% | 99% → 96% |
+| Performance → Balanced | `balanced` | 96% → 96% | 96% → 95% |
 
-AC remained online in all 66 checks. The workload completed 469,652 kernel
-launches, all 262,144 output values matched expectations, and `nvidia-smi`
-responded after the run. The laptop finished in its original Balanced profile.
+The AC run completed 469,652 GPU kernel launches with AC online in all 66
+checks. The battery run completed 300,453 launches, and all 63 checks showed
+the laptop discharging with AC and USB power offline. In each run, all 262,144
+output values matched expectations, `nvidia-smi` responded afterward, and the
+laptop finished in its original Balanced profile.
 
 The kernel journal recorded zero target-temperature or platform-power-mode
 BIOS assertions, PPMD read failures, or NVIDIA Xid errors across the profile
 changes, all four suspend/resume cycles, both charger cycles, and the
-intervals during and immediately after all six CUDA runs.
+intervals during and immediately after all seven CUDA runs.
 
 The [NVIDIA patch guide](patches/README.md#nvidia-open-kernel-modules-6207304)
 covers applying the cumulative driver patch and checking the boot journal.
