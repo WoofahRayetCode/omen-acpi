@@ -508,23 +508,6 @@ original process retained its CUDA context, cleared its output buffer, and
 verified all 262,144 newly computed values after wake. `nvidia-smi` responded
 after both runs.
 
-A final test attempted three consecutive power-source changes during suspend
-in one CUDA context. The power readings before suspend and at the first wake
-check showed the following sequence.
-
-| Cycle | Power before suspend → after wake | GPU utilization before suspend | Suspend entry to exit | New kernel launches in eight seconds after wake |
-| --- | --- | --- | --- | --- |
-| 1 | AC → Battery | 100% | 50 seconds | 20,150 |
-| 2 | Battery → AC | 98% | 50 seconds | 12,440 |
-| 3 | AC → AC | 99% | 49 seconds | 11,430 |
-
-The charger stayed connected during the third sleep. The original process
-resumed and verified all 262,144 output values after each of the three wakes.
-A retry with a fresh process confirmed another AC → battery wake and verified
-the same output after 11,342 new kernel launches. AC came back online during
-that check. The retry timed out waiting for battery power before the second
-sleep. Three consecutive alternating transitions remain unverified.
-
 The laptop switched power profiles during two continuous 60-second CUDA runs,
 one on AC and one on battery. The firmware reported the expected setting after
 each switch. GPU utilization readings before and after each switch were:
@@ -546,7 +529,7 @@ laptop finished in its original Balanced profile.
 recurred during the documented tests. The kernel journal showed zero
 target-temperature or platform-power-mode assertions, PPMD read failures,
 or NVIDIA Xid errors across startup, profile and charger changes, CUDA
-workloads, and 16 observed suspend/resume cycles.
+workloads, and 12 documented suspend/resume cycles.
 
 The [NVIDIA patch guide](patches/README.md#nvidia-open-kernel-modules-6207304)
 covers applying the cumulative driver patch and checking the boot journal.
