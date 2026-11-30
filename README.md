@@ -29,7 +29,7 @@ remain available and unchanged.
 > behaviour or the need for manual recovery.
 
 On HP OMEN board `8E35`, the ACPI clock can also fail with a `SystemCMOS`
-error in `\TAAD._GRT`. This branch includes a tested Linux 7.3.6 kernel
+error in `\TAAD._GRT`. The `main` branch includes a tested Linux 7.3.6 kernel
 patch, an optional Combined boot entry, and a clock check for future stock
 kernel updates. See [Using the SystemCMOS kernel](#using-the-systemcmos-kernel).
 
@@ -311,10 +311,10 @@ omen-acpi
 The adjacent checksum verifies the downloaded archive. The internal `SHA256SUMS`
 verifies every packaged file. Both checks must pass.
 
-### Install this fork’s SystemCMOS branch
+### Install this fork from main
 
 ```bash
-git clone --branch systemcmos-linux-7.3.6 https://github.com/WoofahRayetCode/omen-acpi.git
+git clone --branch main https://github.com/WoofahRayetCode/omen-acpi.git
 cd omen-acpi
 sha256sum -c SHA256SUMS
 sudo ./install.sh
@@ -381,7 +381,7 @@ paths and prepends one variant-specific ACPI early CPIO.
 
 ### Using the SystemCMOS kernel
 
-Install the toolkit from this branch and install a separately built
+Follow [Install this fork from main](#install-this-fork-from-main), then install a separately built
 `linux-cachyos-systemcmos` kernel with matching external modules. The
 [kernel patch guide](patches/README.md#systemcmos-on-linux-736) covers source
 preparation and the stock-DSDT test. Once the patched kernel has its own
