@@ -28,6 +28,9 @@ remain available and unchanged.
 > prevent Linux from booting or cause instability, data loss, abnormal thermal
 > behaviour or the need for manual recovery.
 
+For the separate `SystemCMOS` error from `\TAAD._GRT`, the toolkit ships an
+optional Linux 7.3.6 kernel patch. See the [patch and hardware test instructions](patches/README.md#systemcmos-on-linux-736).
+
 ## What the project changes
 
 The reference firmware exposed two separate problems:

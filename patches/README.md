@@ -166,3 +166,52 @@ On 2026-09-05 a VFIO/Looking Glass host in the same DMI family
 managed `s5-vfio` entry (`0x0107200C`) and shut down cleanly; the chassis felt
 cool afterward. That is a practical observation only and is recorded in
 [`../docs/validation.md`](../docs/validation.md).
+
+## SystemCMOS on Linux 7.3.6
+
+The [SystemCMOS kernel patch](systemcmos-per-device-linux-7.3.6.patch) addresses
+a failed time read on the HP OMEN 16-ap0053dx, board `8E35`, BIOS `F.13`.
+The firmware exposes the primary CMOS clock under `\_SB.PCI0.SBRG.RTC0`
+and the `VRTC` SystemCMOS region under `\TAAD`. Linux 7.3.6 uses a single
+flag to skip subsequent handler registrations. The patch asks ACPICA to install
+the handler on each matching device. ACPICA can report that the identical
+handler is already attached there. The patch accepts that result and retains
+error handling for a conflicting handler.
+
+### Apply and build
+
+From the toolkit checkout or the installed documentation directory
+(`/usr/local/share/doc/omen-acpi-fix`), set `kernel_tree` to a prepared Linux
+7.3.6 source directory. Set the path to the patch before changing directories.
+
+```bash
+kernel_tree=/path/to/linux-7.3.6
+rtc_patch=$(realpath patches/systemcmos-per-device-linux-7.3.6.patch)
+git -C "$kernel_tree" apply --check "$rtc_patch" &&
+    git -C "$kernel_tree" apply "$rtc_patch"
+```
+
+For a CachyOS package build, apply the patch during the kernel recipe's
+`prepare()` step after unpacking the sources. Use a distinct package name
+and kernel release so the test kernel has its own modules directory and
+boot entry. Build matching external modules such as NVIDIA for that release.
+Boot the test kernel with the stock DSDT. Selecting the toolkit's Combined
+entry alone uses the kernel already associated with that entry.
+
+### Verify on the test boot
+
+```bash
+uname -r
+cat /sys/bus/platform/devices/ACPI000E:00/time
+cat /sys/class/rtc/rtc0/time
+journalctl -b -k --no-pager | grep -E 'SystemCMOS|TAAD|registered as rtc'
+```
+
+On November 30, 2026, the unpatched CachyOS 7.3.6-3 kernel logged a missing
+handler for `VRTC` during boot. Stock LTS 6.18.65-1 reproduced the error on
+an explicit read of the ACPI device's time attribute. On the separately built
+`7.3.6-3-cachyos-systemcmos` kernel, the same read returned a valid timestamp,
+the primary clock remained readable, both RTCs registered, and the kernel log
+showed no SystemCMOS or TAAD errors. This hardware check covered clock reads
+on one machine. Wake alarms, suspend/resume and an LTS kernel patch remain
+untested. To return to the previous kernel, select its stock boot entry.

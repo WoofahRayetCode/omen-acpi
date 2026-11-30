@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Includes the optional Linux 7.3.6 SystemCMOS patch and the OMEN 16-ap0053dx
+  clock-read results in the patch guide.
+
 - Allows dependency installation when Pacman reports no pending upgrades with
   an empty status-1 query; preserves failures and their diagnostics, including
   the verification after a full system update.
