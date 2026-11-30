@@ -437,9 +437,16 @@ at 09:13:36 PST. After unplugging, `nvidia-smi` reported 39.72 °C and 18.37 W
 and the battery reported discharging. After reconnecting, `nvidia-smi`
 reported 38.53 °C and 10.93 W, and a subsequent check confirmed charging.
 
-Across the profile changes, both suspend/resume cycles, and the charger
-disconnect and reconnect, the kernel journal recorded zero target-temperature or platform-power-mode BIOS assertions,
-PPMD read failures, or NVIDIA Xid errors.
+On AC power with the Balanced profile, the RTX 5060 Laptop GPU completed a
+60-second CUDA compute test. GPU utilization reached at least 90% in 60 of
+61 samples and peaked at 97%. The highest recorded temperature was 71.7 °C
+and the highest power draw was 70.9 W. All 262,144 output values matched
+their expected values, and `nvidia-smi` remained responsive after the test.
+
+The kernel journal recorded zero target-temperature or platform-power-mode
+BIOS assertions, PPMD read failures, or NVIDIA Xid errors across the profile
+changes, both suspend/resume cycles, the charger disconnect and reconnect,
+and the interval during and immediately after the CUDA test.
 
 The [NVIDIA patch guide](patches/README.md#nvidia-open-kernel-modules-6207304)
 covers applying the cumulative driver patch and checking the boot journal.
