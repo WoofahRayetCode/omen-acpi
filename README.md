@@ -475,18 +475,24 @@ expectations, and `nvidia-smi` remained responsive. During the battery test,
 the laptop reported discharging with AC and USB power offline before suspend,
 after wake, and when the workload finished.
 
-In a separate AC test with Balanced active, one CUDA process retained its
-original context through three consecutive `s2idle` cycles.
+With Balanced active, the laptop completed three consecutive `s2idle` cycles
+on AC and another three on battery under CUDA load. In each three-cycle run,
+one process retained its original CUDA context through every wake.
 
-| Cycle | GPU utilization before suspend | Suspend entry to exit | New GPU kernel launches in eight seconds after wake |
-| --- | --- | --- | --- |
-| 1 | 97% | 32 seconds | 61,494 |
-| 2 | 96% | 33 seconds | 62,857 |
-| 3 | 96% | 33 seconds | 62,876 |
+| Power source | Cycle | GPU utilization before suspend | Suspend entry to exit | New GPU kernel launches in eight seconds after wake |
+| --- | --- | --- | --- | --- |
+| AC | 1 | 97% | 32 seconds | 61,494 |
+| AC | 2 | 96% | 33 seconds | 62,857 |
+| AC | 3 | 96% | 33 seconds | 62,876 |
+| Battery | 1 | 98% | 33 seconds | 56,600 |
+| Battery | 2 | 99% | 33 seconds | 52,878 |
+| Battery | 3 | 96% | 33 seconds | 18,766 |
 
 After each wake, the process cleared its output buffer, ran new GPU work,
 and verified all 262,144 output values. `nvidia-smi` responded after every
-cycle. AC was online at each pre-suspend and post-wake check.
+cycle. Before and after each cycle, AC was online during the AC run. During
+the battery run, the same checks showed the laptop discharging with AC and
+USB power offline.
 
 The laptop switched power profiles during two continuous 60-second CUDA runs,
 one on AC and one on battery. The firmware reported the expected setting after
@@ -506,8 +512,8 @@ laptop finished in its original Balanced profile.
 
 The kernel journal recorded zero target-temperature or platform-power-mode
 BIOS assertions, PPMD read failures, or NVIDIA Xid errors across the profile
-changes, all seven suspend/resume cycles, both charger cycles, and the
-intervals during and immediately after all eight CUDA runs.
+changes, all ten suspend/resume cycles, both charger cycles, and the
+intervals during and immediately after all nine CUDA runs.
 
 The [NVIDIA patch guide](patches/README.md#nvidia-open-kernel-modules-6207304)
 covers applying the cumulative driver patch and checking the boot journal.
