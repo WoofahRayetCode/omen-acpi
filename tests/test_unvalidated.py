@@ -247,12 +247,26 @@ remove_one() { printf 'REMOVE_OK\\n'; }
 print_missing_dependencies() { return 0; }
 collect_missing_dependencies() { MISSING_PACKAGES=(fixture); }
 secure_boot_state() { printf 'unknown\\n'; }
+function /usr/bin/sudo {
+    if [[ "$#" == 2 && "$1" == -n && "$2" == true ]]; then
+        return 0
+    fi
+    if [[ "$#" == 6 && "$1" == -- && "$2" == python3 \
+        && "$3" == "$APP_ROOT/scripts/07-maintenance.py" && "$4" == status \
+        && "$5" == --source && "$6" == "$APP_ROOT" ]]; then
+        printf 'MAINTENANCE_STATUS_OK\\n'
+        return 0
+    fi
+    printf 'Unexpected sudo invocation: %s\\n' "$*" >&2
+    exit 1
+}
 status_variants all
 remove_variants all
 doctor
 '''
         result = run_cli_plain(changed[0], read_only, home)
         assert result.returncode == 0 and "STATUS_OK" in result.stdout and "REMOVE_OK" in result.stdout
+        assert "MAINTENANCE_STATUS_OK" in result.stdout
         assert "UNVALIDATED / OPT-IN REQUIRED" in result.stderr
         assert QUESTION not in result.stdout + result.stderr
 

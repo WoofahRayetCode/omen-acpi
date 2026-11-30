@@ -206,12 +206,16 @@ release_files=(
     install.sh
     omen-acpi
     patches/README.md
+    patches/nvidia-620.73.04-pshare-ppmd.patch
+    patches/systemcmos-per-device-linux-7.3.6.patch
     scripts/00-probe-boot.sh
     scripts/01-collect-acpi.sh
     scripts/02-build-dsdt.sh
     scripts/03-manage-limine-entry.sh
     packaging/99-omen-acpi-refresh.hook
     packaging/85-omen-acpi-refresh
+    packaging/omen-acpi-systemcmos.service
+    packaging/70-omen-acpi-systemcmos.conf
     scripts/07-maintenance.py
     scripts/08-locks.sh
     tests/test_maintenance.py
@@ -378,6 +382,9 @@ install -o root -g root -m 0644 \
 install -o root -g root -m 0755 \
     "$source_snapshot/packaging/85-omen-acpi-refresh" \
     "$app_stage/alpm/85-omen-acpi-refresh"
+install -o root -g root -m 0644 \
+    "$source_snapshot/packaging/omen-acpi-systemcmos.service" \
+    "$source_snapshot/packaging/70-omen-acpi-systemcmos.conf" "$app_stage/alpm/"
 hook_transaction="$source_snapshot/hooks-transaction"
 install -d -m 0700 "$hook_transaction"
 python3 "$source_snapshot/scripts/07-maintenance.py" prepare \
@@ -399,7 +406,9 @@ install -o root -g root -m 0644 \
     "$doc_stage/"
 install -o root -g root -m 0644 \
     "$source_snapshot/patches/README.md" \
-    "$doc_stage/patches/README.md"
+    "$source_snapshot/patches/nvidia-620.73.04-pshare-ppmd.patch" \
+    "$source_snapshot/patches/systemcmos-per-device-linux-7.3.6.patch" \
+    "$doc_stage/patches/"
 chmod 0755 "$doc_stage"
 
 transaction_token="${source_snapshot##*.}"

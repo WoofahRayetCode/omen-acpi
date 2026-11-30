@@ -166,3 +166,104 @@ On 2026-09-05 a VFIO/Looking Glass host in the same DMI family
 managed `s5-vfio` entry (`0x0107200C`) and shut down cleanly; the chassis felt
 cool afterward. That is a practical observation only and is recorded in
 [`../docs/validation.md`](../docs/validation.md).
+
+## SystemCMOS on Linux 7.3.6
+
+The [SystemCMOS kernel patch](systemcmos-per-device-linux-7.3.6.patch) addresses
+a failed time read on the HP OMEN 16-ap0053dx, board `8E35`, BIOS `F.13`.
+The firmware exposes the primary CMOS clock under `\_SB.PCI0.SBRG.RTC0`
+and the `VRTC` SystemCMOS region under `\TAAD`. Linux 7.3.6 uses a single
+flag to skip subsequent handler registrations. The patch asks ACPICA to install
+the handler on each matching device. ACPICA can report that the identical
+handler is already attached there. The patch accepts that result and retains
+error handling for a conflicting handler.
+
+### Apply and build
+
+From the toolkit checkout or the installed documentation directory
+(`/usr/local/share/doc/omen-acpi-fix`), set `kernel_tree` to a prepared Linux
+7.3.6 source directory. Set the path to the patch before changing directories.
+
+```bash
+kernel_tree=/path/to/linux-7.3.6
+rtc_patch=$(realpath patches/systemcmos-per-device-linux-7.3.6.patch)
+git -C "$kernel_tree" apply --check "$rtc_patch" &&
+    git -C "$kernel_tree" apply "$rtc_patch"
+```
+
+For a CachyOS package build, apply the patch during the kernel recipe's
+`prepare()` step after unpacking the sources. Use a distinct package name
+and kernel release so the test kernel has its own modules directory and
+boot entry. Build matching external modules such as NVIDIA for that release.
+For the first test, boot the test kernel with the stock DSDT. After installing
+the patched kernel package and the Combined variant, run
+`omen-acpi refresh combined`. Select **zz-OMEN ACPI Combined + SystemCMOS**
+to boot its kernel and matching initramfs with the Combined early ACPI image.
+The ordinary Combined and Combined LTS entries use their respective kernels.
+
+### Check future stock kernels
+
+On board 8E35, the Pacman refresh hook inventories installed standard and LTS
+kernels. A new image or BIOS version starts as **awaiting verification**.
+On a stock boot the systemd service checks the running release against the
+installed image and the original DSDT revision. It reads the ACPI clock and
+examines kernel messages emitted during the read. Run `omen-acpi doctor` to
+see results by release, or `journalctl -b -u omen-acpi-systemcmos.service`
+for the boot check.
+
+**Clock works** means the device returned a plausible time. **Patch review
+needed** means the read failed with an I/O error and reproduced the VRTC and
+`_GRT` diagnostics. **Inconclusive** covers other failures and is retried on
+the next eligible boot. Kernel rebuilding remains a manual decision. Boot the
+ordinary stock kernel you want to evaluate, even when a patched Combined
+entry is available.
+
+### Verify on the test boot
+
+```bash
+uname -r
+cat /sys/bus/platform/devices/ACPI000E:00/time
+cat /sys/class/rtc/rtc0/time
+journalctl -b -k --no-pager | grep -E 'SystemCMOS|TAAD|registered as rtc'
+```
+
+On November 30, 2026, the unpatched CachyOS 7.3.6-3 kernel logged a missing
+handler for `VRTC` during boot. Stock LTS 6.18.65-1 reproduced the error on
+an explicit read of the ACPI device's time attribute. On the separately built
+`7.3.6-3-cachyos-systemcmos` kernel, the same read returned a valid timestamp,
+the primary clock remained readable, both RTCs registered, and the kernel log
+showed no SystemCMOS or TAAD errors. This hardware check covered clock reads
+on one machine. Wake alarms, suspend/resume and an LTS kernel patch remain
+untested. To return to the previous kernel, select its stock boot entry.
+
+## NVIDIA open kernel modules 620.73.04
+
+The [tested driver patch](nvidia-620.73.04-pshare-ppmd.patch) initializes the
+firmware sensor counters before processing the first PowerShare status update.
+A shared limit notification can request a platform power mode (PPMD) read
+even when only a target temperature is available. The driver skips that read
+when the firmware capability mask is valid, omits PPMD, and no override is
+active. A failed read otherwise retains its assertion and logs the capability
+mask for diagnosis.
+
+Apply the cumulative patch once to clean NVIDIA open module sources for
+620.73.04. From the toolkit checkout or its installed documentation directory:
+
+```bash
+nv_tree=/path/to/NVIDIA-kernel-module-source-620.73.04
+nv_patch=$(realpath patches/nvidia-620.73.04-pshare-ppmd.patch)
+git -C "$nv_tree" apply --check "$nv_patch" &&
+    git -C "$nv_tree" apply "$nv_patch"
+```
+
+Build and install the matching NVIDIA modules for the target kernel and boot
+the paired entry. Check the installed package, GPU telemetry and boot journal:
+
+```bash
+pacman -Q linux-cachyos-systemcmos
+nvidia-smi
+journalctl -b -k --no-pager | grep -Ei 'PPMD read failed|failed to get (target temp|platform power mode) from SBIOS|NVRM:.*Xid'
+```
+
+The tested `7.3.6-3.3` package returned GPU telemetry and the journal filter
+printed no matches.

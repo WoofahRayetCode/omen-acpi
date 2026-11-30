@@ -17,7 +17,8 @@ import sys
 import tempfile
 
 
-SUPPORTED = ("linux-cachyos", "linux-cachyos-lts")
+SYSTEMCMOS = "linux-cachyos-systemcmos"
+SUPPORTED = ("linux-cachyos", "linux-cachyos-lts", SYSTEMCMOS)
 FALLBACKS = tuple(f"{name}-fallback" for name in SUPPORTED)
 ENTRY_RE = re.compile(r"^\s*(/+)(\+?)([^/].*)$")
 OPTION_RE = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(.*?)\s*$")
@@ -292,6 +293,7 @@ CURRENT_TITLES = {
     "combined": {
         "linux-cachyos": "zz-OMEN ACPI Combined",
         "linux-cachyos-lts": "zz-OMEN ACPI Combined LTS",
+        SYSTEMCMOS: "zz-OMEN ACPI Combined + SystemCMOS",
     },
     "s5-vfio": {
         "linux-cachyos": "zz-OMEN ACPI S5 VFIO",
@@ -365,7 +367,7 @@ def entry_record(variant: str, source: dict, early_path: str) -> dict:
 def render_entry(record: dict) -> list[str]:
     indent = " " * 4
     owner = re.fullmatch(
-        r"omen-acpi-owned=v1 variant=(s5|combined|s5-vfio) kernel=(linux-cachyos(?:-lts)?)",
+        r"omen-acpi-owned=v1 variant=(s5|combined|s5-vfio) kernel=(linux-cachyos(?:-lts|-systemcmos)?)",
         record["owner"],
     )
     if owner is None:
@@ -387,7 +389,7 @@ def normalized_owned(item: dict) -> dict:
     owners = [value for value in item["comments"] if value.startswith("omen-acpi-owned=")]
     if len(owners) != 1:
         raise Failure(f"reserved entry {item['title']!r} has no unique ownership marker")
-    match = re.fullmatch(r"omen-acpi-owned=v1 variant=(s5|combined|s5-vfio) kernel=(linux-cachyos(?:-lts)?)", owners[0])
+    match = re.fullmatch(r"omen-acpi-owned=v1 variant=(s5|combined|s5-vfio) kernel=(linux-cachyos(?:-lts|-systemcmos)?)", owners[0])
     if not match:
         raise Failure(f"reserved entry {item['title']!r} has an invalid ownership marker")
     return {
@@ -418,7 +420,7 @@ def load_manifest(state: Path, variant: str) -> dict | None:
         or data["variant"] != variant
         or not isinstance(data["entries"], dict)
         or not data["entries"]
-        or set(data["entries"]) - set(SUPPORTED)
+        or set(data["entries"]) - set(variant_names(variant))
         or not re.fullmatch(r"[0-9a-f]{64}", data["early_sha256"])
     ):
         raise Failure("managed kernel-entry state has an invalid schema")
@@ -428,7 +430,7 @@ def load_manifest(state: Path, variant: str) -> dict | None:
     for kernel_id, record in data["entries"].items():
         if (not isinstance(record, dict) or set(record) != fields
                 or record["kernel_id"] != kernel_id
-                or record["title"] not in (variant_names(variant)[kernel_id], legacy_variant_names(variant)[kernel_id])
+                or record["title"] not in (variant_names(variant)[kernel_id], legacy_variant_names(variant).get(kernel_id))
                 or record["owner"] != owner_marker(variant, kernel_id)
                 or type(record["level"]) is not int or record["level"] < 1
                 or not isinstance(record["module_paths"], list) or len(record["module_paths"]) < 2
@@ -546,7 +548,7 @@ def verify_owned_entries(text: str, manifest: dict | None, variant: str, namespa
             body.pop()
         canonical = render_entry(record)
         allowed = [canonical]
-        if record["title"] == legacy_variant_names(variant)[kernel_id]:
+        if record["title"] == legacy_variant_names(variant).get(kernel_id):
             historical = list(canonical)
             historical[1] = f"    comment: EXPERIMENTAL OMEN ACPI {kernel_id}; stock entry unchanged"
             allowed.append(historical)
@@ -681,8 +683,10 @@ def sync(esp: Path, state: Path, variant: str) -> None:
             raise Failure(f"managed ESP early initramfs was modified: {target}")
     records = {
         kernel_id: entry_record(variant, source, early_path)
-        for kernel_id, source in primary.items()
+        for kernel_id, source in primary.items() if kernel_id in CURRENT_TITLES[variant]
     }
+    if not records:
+        raise Failure(f"no eligible kernel for {variant}")
     # Keep current blocks in place. Rebuilding one variant would otherwise move
     # it ahead of its siblings, making every automatic multi-variant run write.
     expected_owned = {key: dict(record, source_title="") for key, record in records.items()}
@@ -882,11 +886,11 @@ def status(esp: Path, state: Path | None, variant: str | None) -> int:
     if manifest is None:
         print(f"VARIANT\t{variant}\tabsent")
         return 0
-    current_ids = set(primary)
+    current_ids = set(primary) & CURRENT_TITLES[variant].keys()
     configured_ids = set(manifest["entries"])
     expected = {
         kernel_id: entry_record(variant, source, manifest["early_path"])
-        for kernel_id, source in primary.items()
+        for kernel_id, source in primary.items() if kernel_id in CURRENT_TITLES[variant]
     }
     state_name = (
         "current"

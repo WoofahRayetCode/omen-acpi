@@ -1179,7 +1179,7 @@ for entry in evaluation_entries:
         score += 100
     if any(
         word in searchable
-        for word in ("fallback", "snapshot", "omen-acpi", "s5-test")
+        for word in ("fallback", "snapshot", "omen-acpi", "s5-test", "linux-cachyos-systemcmos")
     ):
         score -= 1000
 
@@ -2125,7 +2125,7 @@ install_action() {
     log "Installation completed."
     log "Installed variant: $VARIANT ($EXPECTED_PATCHED_REVISION)"
     log "The normal CachyOS entry was not replaced."
-    log "Per-kernel Limine entries were synchronized for linux-cachyos and linux-cachyos-lts."
+    log "Per-kernel Limine entries were synchronized for eligible installed kernels."
     log "Do not make the experimental entry the default."
     log "Run refresh after a kernel/initramfs or Limine update; setup/update also performs this migration."
 }
@@ -2890,6 +2890,7 @@ pre_uninstall_check_action() {
         "zz-OMEN ACPI S5"
         "zz-OMEN ACPI S5 LTS"
         "zz-OMEN ACPI Combined"
+        "zz-OMEN ACPI Combined + SystemCMOS"
         "zz-OMEN ACPI Combined LTS"
         "zz-OMEN ACPI stock recovery"
     )

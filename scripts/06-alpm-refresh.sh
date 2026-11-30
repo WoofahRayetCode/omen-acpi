@@ -18,6 +18,9 @@ readonly MAINTENANCE="$SCRIPT_DIR/07-maintenance.py"
 
 [[ "${OMEN_ACPI_INTERNAL_OPERATION:-0}" == 1 ]] && exit 0
 export OMEN_ACPI_AUTOMATIC=1
+if [[ -f "$MAINTENANCE" ]]; then
+    python3 "$MAINTENANCE" rtc-pending || printf 'Could not record SystemCMOS verification status.\n' >&2
+fi
 installed=()
 for variant in s5 combined s5-vfio; do
     prefix=''
