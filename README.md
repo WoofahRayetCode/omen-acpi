@@ -449,10 +449,22 @@ All 63 power-source checks during the battery run showed the laptop discharging
 with AC and USB power offline. In each run, all 262,144 output values matched
 their expected values, and `nvidia-smi` remained responsive afterward.
 
+In a separate 36.1-second run on the Balanced profile, the CUDA workload
+continued through a charger disconnect and reconnect, including about 16
+seconds on battery. GPU utilization samples bracketing each transition were:
+
+| Charger event | Time (PST) | GPU utilization before | GPU utilization after |
+| --- | --- | --- | --- |
+| Unplugged | 09:25:27 | 97% | 88% |
+| Reconnected | 09:25:43 | 97% | 98% |
+
+All 262,144 output values matched expectations. After the run, `nvidia-smi`
+responded and the battery resumed charging.
+
 The kernel journal recorded zero target-temperature or platform-power-mode
 BIOS assertions, PPMD read failures, or NVIDIA Xid errors across the profile
-changes, both suspend/resume cycles, the charger disconnect and reconnect,
-and the intervals during and immediately after both CUDA tests.
+changes, both suspend/resume cycles, both charger cycles, and the intervals
+during and immediately after all three CUDA runs.
 
 The [NVIDIA patch guide](patches/README.md#nvidia-open-kernel-modules-6207304)
 covers applying the cumulative driver patch and checking the boot journal.
