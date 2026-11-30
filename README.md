@@ -368,8 +368,8 @@ The toolkit adds entries; it does not replace the normal ones.
 | `linux-cachyos-fallback`, `linux-cachyos-lts-fallback`         | normal fallbacks; detected but not cloned                                               |
 | `zz-OMEN ACPI S5`, `zz-OMEN ACPI S5 LTS`                       | S5-only override for standard/LTS                                                       |
 | `zz-OMEN ACPI Combined`, `zz-OMEN ACPI Combined LTS`           | Combined override for standard/LTS                                                      |
-| `linux-cachyos-systemcmos` | patched kernel with the stock DSDT |
-| `zz-OMEN ACPI Combined + SystemCMOS` | patched kernel and its matching initramfs with the Combined DSDT |
+| `linux-cachyos-systemcmos`                                     | patched kernel with the stock DSDT                                                      |
+| `zz-OMEN ACPI Combined + SystemCMOS`                           | patched kernel and its matching initramfs with the Combined DSDT                        |
 | `zz-OMEN ACPI stock recovery`                                  | emergency entry created from the trusted snapshot only when the normal entry is missing |
 
 Pre-2.5.0 titles (`zz-omen-acpi-s5-test` and the other machine-id names) remain
