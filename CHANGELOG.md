@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Adds a checked overlay for CachyOS kernel packaging that emits matching
+  SystemCMOS kernel and headers split packages, enabling DKMS module builds.
+
 - Adds a Combined entry for the installed SystemCMOS kernel and tracks
   stock-kernel clock checks across package updates and boots on board 8E35.
 

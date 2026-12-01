@@ -384,8 +384,11 @@ paths and prepends one variant-specific ACPI early CPIO.
 Follow [Install this fork from main](#install-this-fork-from-main), then install a separately built
 `linux-cachyos-systemcmos` kernel with matching external modules. The
 [kernel patch guide](patches/README.md#systemcmos-on-linux-736) covers source
-preparation and the stock-DSDT test. Once the patched kernel has its own
-Limine entry and the Combined variant is installed, run:
+preparation and the stock-DSDT test. If external modules are built with DKMS,
+install the matching SystemCMOS headers package as well; the
+[DKMS setup notes](patches/README.md#enable-dkms-modules) explain the required
+build-tree checks. Once the patched kernel has its own Limine entry and the
+Combined variant is installed, run:
 
 ```bash
 omen-acpi refresh combined

@@ -1290,6 +1290,9 @@ printf 'multi-kernel entry checks...\n'
 python3 "$ROOT/tests/test_kernel_entries.py"
 python3 "$ROOT/tests/test_maintenance.py"
 
+printf 'SystemCMOS kernel packaging checks...\n'
+python3 "$ROOT/tests/test_kernel_packaging.py"
+
 printf 'interactive menu checks...\n'
 bash "$ROOT/tests/test_interactive_menus.sh"
 

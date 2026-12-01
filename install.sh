@@ -208,6 +208,9 @@ release_files=(
     patches/README.md
     patches/nvidia-620.73.04-pshare-ppmd.patch
     patches/systemcmos-per-device-linux-7.3.6.patch
+    patches/systemcmos-storage.config
+    packaging/kernel/README.md
+    packaging/kernel/prepare-systemcmos.py
     scripts/00-probe-boot.sh
     scripts/01-collect-acpi.sh
     scripts/02-build-dsdt.sh
@@ -224,6 +227,7 @@ release_files=(
     scripts/06-alpm-refresh.sh
     tests/run.sh
     tests/test_interactive_menus.sh
+    tests/test_kernel_packaging.py
     tests/test_kernel_entries.py
     tests/test_stock_recovery.py
     tests/test_transform.py
@@ -397,7 +401,9 @@ chmod 0755 "$app_stage"
 
 install -o root -g root -m 0755 "$app_stage/omen-acpi" "$bin_stage"
 
-install -d -o root -g root -m 0755 "$doc_stage/patches"
+install -d -o root -g root -m 0755 \
+    "$doc_stage/patches" \
+    "$doc_stage/packaging/kernel"
 install -o root -g root -m 0644 \
     "$source_snapshot/README.md" \
     "$source_snapshot/CHANGELOG.md" \
@@ -408,7 +414,14 @@ install -o root -g root -m 0644 \
     "$source_snapshot/patches/README.md" \
     "$source_snapshot/patches/nvidia-620.73.04-pshare-ppmd.patch" \
     "$source_snapshot/patches/systemcmos-per-device-linux-7.3.6.patch" \
+    "$source_snapshot/patches/systemcmos-storage.config" \
     "$doc_stage/patches/"
+install -o root -g root -m 0644 \
+    "$source_snapshot/packaging/kernel/README.md" \
+    "$doc_stage/packaging/kernel/"
+install -o root -g root -m 0755 \
+    "$source_snapshot/packaging/kernel/prepare-systemcmos.py" \
+    "$doc_stage/packaging/kernel/"
 chmod 0755 "$doc_stage"
 
 transaction_token="${source_snapshot##*.}"
