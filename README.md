@@ -356,14 +356,14 @@ and asks for a return to stock before continuing.
 
 The toolkit adds entries; it does not replace the normal ones.
 
-| Entry                                                          | Purpose                                                                                 |
-| -------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `linux-cachyos`                                                | normal standard-kernel entry                                                            |
-| `linux-cachyos-lts`                                            | normal LTS entry, when installed                                                        |
-| `linux-cachyos-fallback`, `linux-cachyos-lts-fallback`         | normal fallbacks; detected but not cloned                                               |
-| `OMEN ACPI: S5`, `OMEN ACPI: S5 (LTS)`                       | S5-only override for standard/LTS                                                       |
-| `OMEN ACPI: Combined`, `OMEN ACPI: Combined (LTS)`           | Combined override for standard/LTS                                                      |
-| `OMEN ACPI: Stock Recovery`                                  | emergency entry created from the trusted snapshot only when the normal entry is missing |
+| Entry                                                  | Purpose                                                                                 |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `linux-cachyos`                                        | normal standard-kernel entry                                                            |
+| `linux-cachyos-lts`                                    | normal LTS entry, when installed                                                        |
+| `linux-cachyos-fallback`, `linux-cachyos-lts-fallback` | normal fallbacks; detected but not cloned                                               |
+| `OMEN ACPI: S5`, `OMEN ACPI: S5 (LTS)`                 | S5-only override for standard/LTS                                                       |
+| `OMEN ACPI: Combined`, `OMEN ACPI: Combined (LTS)`     | Combined override for standard/LTS                                                      |
+| `OMEN ACPI: Stock Recovery`                            | emergency entry created from the trusted snapshot only when the normal entry is missing |
 
 Previous title formats, including the pre-2.5 machine-ID names and the later
 `zz-OMEN ACPI ...` labels, remain recognised. `omen-acpi refresh` rewrites them
