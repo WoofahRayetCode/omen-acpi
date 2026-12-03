@@ -31,9 +31,12 @@ VERSION = "2.5.0"
 OWNED_SNAPSHOT_VERSIONS = {"2.1.10", "2.1.11", "2.2.0", "2.3.0", "2.4.0", "2.5.0"}
 TRUSTED_SNAPSHOT_VERSIONS = {"2.1.11", "2.2.0", "2.3.0", "2.4.0", "2.5.0"}
 SCHEMA = 1
-ENTRY = "zz-OMEN ACPI stock recovery"
-LEGACY_ENTRY = "zz-omen-acpi-stock-recovery"
-RESERVED_ENTRIES = (ENTRY, LEGACY_ENTRY)
+ENTRY = "OMEN ACPI: Stock Recovery"
+LEGACY_ENTRIES = (
+    "zz-OMEN ACPI stock recovery",
+    "zz-omen-acpi-stock-recovery",
+)
+RESERVED_ENTRIES = (ENTRY, *LEGACY_ENTRIES)
 BEGIN = "# BEGIN OMEN-ACPI OWNED STOCK RECOVERY v1"
 END = "# END OMEN-ACPI OWNED STOCK RECOVERY v1"
 EXPECTED = ("OMEN Gaming Laptop 16-ap0xxx", "8E35", "F.13")
@@ -359,7 +362,7 @@ def normal_entries(text: str) -> list[dict]:
             if (
                 "linux-cachyos" not in searchable
                 or historical(item)
-                or any(word in searchable for word in ("fallback", "snapshot", "omen-acpi", "linux-cachyos-systemcmos"))
+                or any(word in searchable for word in ("fallback", "snapshot", "omen-acpi"))
             ):
                 continue
             kernel_id = (

@@ -207,18 +207,12 @@ release_files=(
     omen-acpi
     patches/README.md
     patches/nvidia-620.73.04-pshare-ppmd.patch
-    patches/systemcmos-per-device-linux-7.3.6.patch
-    patches/systemcmos-storage.config
-    packaging/kernel/README.md
-    packaging/kernel/prepare-systemcmos.py
     scripts/00-probe-boot.sh
     scripts/01-collect-acpi.sh
     scripts/02-build-dsdt.sh
     scripts/03-manage-limine-entry.sh
     packaging/99-omen-acpi-refresh.hook
     packaging/85-omen-acpi-refresh
-    packaging/omen-acpi-systemcmos.service
-    packaging/70-omen-acpi-systemcmos.conf
     scripts/07-maintenance.py
     scripts/08-locks.sh
     tests/test_maintenance.py
@@ -227,7 +221,6 @@ release_files=(
     scripts/06-alpm-refresh.sh
     tests/run.sh
     tests/test_interactive_menus.sh
-    tests/test_kernel_packaging.py
     tests/test_kernel_entries.py
     tests/test_stock_recovery.py
     tests/test_transform.py
@@ -386,9 +379,6 @@ install -o root -g root -m 0644 \
 install -o root -g root -m 0755 \
     "$source_snapshot/packaging/85-omen-acpi-refresh" \
     "$app_stage/alpm/85-omen-acpi-refresh"
-install -o root -g root -m 0644 \
-    "$source_snapshot/packaging/omen-acpi-systemcmos.service" \
-    "$source_snapshot/packaging/70-omen-acpi-systemcmos.conf" "$app_stage/alpm/"
 hook_transaction="$source_snapshot/hooks-transaction"
 install -d -m 0700 "$hook_transaction"
 python3 "$source_snapshot/scripts/07-maintenance.py" prepare \
@@ -401,9 +391,7 @@ chmod 0755 "$app_stage"
 
 install -o root -g root -m 0755 "$app_stage/omen-acpi" "$bin_stage"
 
-install -d -o root -g root -m 0755 \
-    "$doc_stage/patches" \
-    "$doc_stage/packaging/kernel"
+install -d -o root -g root -m 0755 "$doc_stage/patches"
 install -o root -g root -m 0644 \
     "$source_snapshot/README.md" \
     "$source_snapshot/CHANGELOG.md" \
@@ -413,15 +401,7 @@ install -o root -g root -m 0644 \
 install -o root -g root -m 0644 \
     "$source_snapshot/patches/README.md" \
     "$source_snapshot/patches/nvidia-620.73.04-pshare-ppmd.patch" \
-    "$source_snapshot/patches/systemcmos-per-device-linux-7.3.6.patch" \
-    "$source_snapshot/patches/systemcmos-storage.config" \
     "$doc_stage/patches/"
-install -o root -g root -m 0644 \
-    "$source_snapshot/packaging/kernel/README.md" \
-    "$doc_stage/packaging/kernel/"
-install -o root -g root -m 0755 \
-    "$source_snapshot/packaging/kernel/prepare-systemcmos.py" \
-    "$doc_stage/packaging/kernel/"
 chmod 0755 "$doc_stage"
 
 transaction_token="${source_snapshot##*.}"

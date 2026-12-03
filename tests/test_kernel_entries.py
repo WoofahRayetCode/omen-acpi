@@ -130,25 +130,6 @@ class KernelEntriesTest(unittest.TestCase):
             if item["title"] in names and item["level"] == 2
         ]
 
-    def test_combined_uses_systemcmos_kernel_and_its_modules(self):
-        self.write_stock(("linux-cachyos", entries.SYSTEMCMOS))
-        self.sync("combined")
-        config = (self.esp / "limine.conf").read_text()
-        item, = [e for e in entries.parse_entries(config)
-                 if e["title"] == "zz-OMEN ACPI Combined + SystemCMOS"]
-        kernel, cmdline, modules = entries.boot_fields(item)
-        self.assertIn("/linux-cachyos-systemcmos/vmlinuz#", kernel)
-        self.assertIn("omen_acpi.variant=combined", cmdline)
-        self.assertIn("/combined/early.cpio#", modules[0])
-        self.assertIn("/linux-cachyos-systemcmos/initramfs#", modules[-1])
-        self.sync("combined")
-        self.assertEqual(config, (self.esp / "limine.conf").read_text())
-        self.assertEqual(entries.status(self.esp, self.state, "combined"), 0)
-        entries.remove(self.esp, self.state, "combined")
-        (self.state / "kernel-entries.json").unlink()
-        self.sync("s5")
-        self.assertEqual(self.managed_titles(), ["zz-OMEN ACPI S5"])
-
     def test_standard_only_is_idempotent_and_preserves_stock(self):
         before_stock = self.stock_block("linux-cachyos")
         self.write_stock(("linux-cachyos",))
@@ -156,10 +137,10 @@ class KernelEntriesTest(unittest.TestCase):
         first = (self.esp / "limine.conf").read_bytes()
         self.sync()
         self.assertEqual((self.esp / "limine.conf").read_bytes(), first)
-        self.assertEqual(self.managed_titles(), ["zz-OMEN ACPI S5"])
+        self.assertEqual(self.managed_titles(), ["OMEN ACPI: S5"])
         self.assertIn(before_stock, first.decode())
         self.assertIn("module_path: boot():/omen-acpi/s5/early.cpio#", first.decode())
-        self.assertEqual(first.decode().count("zz-OMEN ACPI S5"), 1)
+        self.assertEqual(first.decode().count("OMEN ACPI: S5"), 1)
         self.assertIn("default_entry: 1", first.decode())
         self.assertIn(
             "Experimental S5 GPU power-off override. Stock CachyOS entry unchanged.",
@@ -175,7 +156,7 @@ class KernelEntriesTest(unittest.TestCase):
             )
         )
         self.sync()
-        self.assertEqual(self.managed_titles(), ["zz-OMEN ACPI S5 LTS"])
+        self.assertEqual(self.managed_titles(), ["OMEN ACPI: S5 (LTS)"])
         output = io.StringIO()
         with redirect_stdout(output):
             entries.status(self.esp, self.state, "s5")
@@ -191,7 +172,7 @@ class KernelEntriesTest(unittest.TestCase):
         self.sync()
         self.assertEqual(
             self.managed_titles(),
-            ["zz-OMEN ACPI S5", "zz-OMEN ACPI S5 LTS"],
+            ["OMEN ACPI: S5", "OMEN ACPI: S5 (LTS)"],
         )
 
     def test_lts_add_update_and_remove_are_reconciled_without_duplicates(self):
@@ -200,7 +181,7 @@ class KernelEntriesTest(unittest.TestCase):
         old_standard = old["entries"]["linux-cachyos"]
 
         current = (self.esp / "limine.conf").read_text()
-        owned_start = current.index("//zz-OMEN ACPI S5")
+        owned_start = current.index("//OMEN ACPI: S5")
         owned = current[owned_start : current.index("//Snapshots")]
         self.write_stock(("linux-cachyos", "linux-cachyos-lts"), extra=owned)
         self.sync()
@@ -233,7 +214,7 @@ class KernelEntriesTest(unittest.TestCase):
         del lines[lts["start"] : lts["end"]]
         (self.esp / "limine.conf").write_text("\n".join(lines) + "\n")
         self.sync()
-        self.assertEqual(self.managed_titles(), ["zz-OMEN ACPI S5"])
+        self.assertEqual(self.managed_titles(), ["OMEN ACPI: S5"])
 
     def test_kernel_initramfs_firmware_and_microcode_updates_refresh_every_variant(self):
         self.write_stock(("linux-cachyos", "linux-cachyos-lts"))
@@ -311,10 +292,10 @@ class KernelEntriesTest(unittest.TestCase):
         self.assertEqual(
             sorted(self.managed_titles()),
             sorted([
-                "zz-OMEN ACPI S5",
-                "zz-OMEN ACPI S5 LTS",
-                "zz-OMEN ACPI S5 VFIO",
-                "zz-OMEN ACPI S5 VFIO LTS",
+                "OMEN ACPI: S5",
+                "OMEN ACPI: S5 (LTS)",
+                "OMEN ACPI: S5 + VFIO",
+                "OMEN ACPI: S5 + VFIO (LTS)",
             ]),
         )
         text = (self.esp / "limine.conf").read_text()
@@ -494,30 +475,34 @@ refresh_action
         self.assertTrue((old_state / "kernel-entries.json").is_file())
         self.assertFalse(dropin.exists())
         self.assertFalse((old_state / "kernel.img").exists())
-        self.assertEqual(self.managed_titles(), ["zz-OMEN ACPI S5"])
+        self.assertEqual(self.managed_titles(), ["OMEN ACPI: S5"])
 
     def test_legacy_titles_are_migrated_and_globals_stay_put(self):
         self.sync()
         current = (self.esp / "limine.conf").read_text()
-        migrated = current.replace("zz-OMEN ACPI S5", "zz-omen-acpi-s5-test")
-        (self.esp / "limine.conf").write_text(migrated)
-        manifest = json.loads((self.state / "kernel-entries.json").read_text())
-        manifest["entries"]["linux-cachyos"]["title"] = "zz-omen-acpi-s5-test"
-        (self.state / "kernel-entries.json").write_text(json.dumps(manifest, indent=2) + "\n")
-        self.assertEqual(entries.status(self.esp, self.state, "s5"), 3)
-        self.sync()
-        updated = (self.esp / "limine.conf").read_text()
-        self.assertEqual(self.managed_titles(), ["zz-OMEN ACPI S5"])
-        self.assertNotIn("//zz-omen-acpi-s5-test\n", updated)
-        self.assertIn("default_entry: 1", updated)
-        self.assertEqual(
-            entries.limine_globals(current),
-            entries.limine_globals(updated),
-        )
-        self.assertEqual(
-            entries.supported_stock_fingerprint(current),
-            entries.supported_stock_fingerprint(updated),
-        )
+        for historical_title in ("zz-OMEN ACPI S5", "zz-omen-acpi-s5-test"):
+            with self.subTest(historical_title=historical_title):
+                migrated = current.replace("OMEN ACPI: S5", historical_title)
+                (self.esp / "limine.conf").write_text(migrated)
+                manifest = json.loads((self.state / "kernel-entries.json").read_text())
+                manifest["entries"]["linux-cachyos"]["title"] = historical_title
+                (self.state / "kernel-entries.json").write_text(
+                    json.dumps(manifest, indent=2) + "\n"
+                )
+                self.assertEqual(entries.status(self.esp, self.state, "s5"), 3)
+                self.sync()
+                updated = (self.esp / "limine.conf").read_text()
+                self.assertEqual(self.managed_titles(), ["OMEN ACPI: S5"])
+                self.assertNotIn(f"//{historical_title}\n", updated)
+                self.assertIn("default_entry: 1", updated)
+                self.assertEqual(
+                    entries.limine_globals(current),
+                    entries.limine_globals(updated),
+                )
+                self.assertEqual(
+                    entries.supported_stock_fingerprint(current),
+                    entries.supported_stock_fingerprint(updated),
+                )
 
     def test_stock_preservation_rejects_default_entry_edits(self):
         original = (self.esp / "limine.conf").read_text()
@@ -563,7 +548,7 @@ refresh_action
     def test_renamed_owned_entry_is_not_recreated(self):
         self.sync()
         config = self.esp / "limine.conf"
-        config.write_text(config.read_text().replace("zz-OMEN ACPI S5", "Renamed override"))
+        config.write_text(config.read_text().replace("OMEN ACPI: S5", "Renamed override"))
         before = config.read_bytes()
         with self.assertRaises(entries.Failure):
             self.sync()
@@ -575,7 +560,7 @@ refresh_action
         config = self.esp / "limine.conf"
         text = config.read_text()
         parsed = entries.parse_entries(text)
-        missing = next(item for item in parsed if item["title"] == "zz-OMEN ACPI S5 LTS")
+        missing = next(item for item in parsed if item["title"] == "OMEN ACPI: S5 (LTS)")
         lines = text.splitlines(keepends=True)
         config.write_text("".join(lines[:missing["start"]] + lines[missing["end"]:]).replace("omen-acpi-owned=v1", "omen-acpi-owned=modified", 1))
         before = config.read_bytes()
@@ -636,7 +621,7 @@ class EntryRulesTest(unittest.TestCase):
         self.assertEqual(entries.verify_owned_entries(self.stock, self.manifest, "s5", (2, 0), allow_missing=True), [])
 
     def test_modified_or_renamed_survivors_block_reconstruction(self):
-        for changed in (self.block.replace("zz-OMEN ACPI S5", "Renamed override"),
+        for changed in (self.block.replace("OMEN ACPI: S5", "Renamed override"),
                         self.block.replace("root=UUID=test", "root=UUID=other"),
                         self.block.replace("omen-acpi-owned=v1", "omen-acpi-owned=modified"),
                         self.block + "    kaslr: no\n",
@@ -651,7 +636,9 @@ class EntryRulesTest(unittest.TestCase):
             entries.verify_owned_entries(self.stock + self.block * 2, self.manifest, "s5", (2, 0), allow_missing=True)
 
     def test_historical_snapshot_entries_are_preserved(self):
-        historical = "//Snapshots\n" + self.block.replace("//zz-", "///zz-")
+        historical = "//Snapshots\n" + self.block.replace(
+            f"//{self.record['title']}", f"///{self.record['title']}", 1
+        )
         text = self.stock + historical
         owned = entries.verify_owned_entries(text, self.manifest, "s5", (2, 0), allow_missing=True)
         updated = entries.rebuild_config(text, owned, self.manifest["entries"])

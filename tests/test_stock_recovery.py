@@ -1273,6 +1273,16 @@ class RecoveryTest(unittest.TestCase):
                 self.assertFalse(recovery.recovery_state_path().exists())
                 self.assertFalse((self.esp / "omen-acpi-stock-recovery").exists())
 
+    def test_remove_recognizes_previous_recovery_entry_titles(self):
+        for title in recovery.LEGACY_ENTRIES:
+            with self.subTest(title=title):
+                data = self.prepare()
+                (self.esp / "limine.conf").write_text(
+                    self.original + "\n" + recovery.owned_block(data, title) + "\n"
+                )
+                recovery.remove()
+                self.assertEqual((self.esp / "limine.conf").read_text(), self.original)
+
     def test_remove_current_and_legacy_does_not_require_stock_boot_or_current_bios(self):
         for version in ("2.5.0", "2.4.0", "2.3.0", "2.2.0", "2.1.11", "2.1.10"):
             for boot in ("s5", "combined"):

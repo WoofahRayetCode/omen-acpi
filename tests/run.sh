@@ -37,16 +37,14 @@ grep -Fq 'Exec = /usr/local/lib/omen-acpi-fix/scripts/06-alpm-refresh.sh' \
     "$ROOT/packaging/99-omen-acpi-refresh.hook" \
     || fail "ALPM hook does not call the installed refresh helper"
 for required_target in \
-    'Target = linux-cachyos' \
-    'Target = linux-cachyos-lts' \
-    'Target = linux-cachyos-headers' \
-    'Target = linux-cachyos-lts-headers' \
+    'Target = linux-cachyos*' \
     'Target = mkinitcpio' \
     'Target = limine' \
     'Target = limine-mkinitcpio-hook' \
     'Target = limine-entry-tool' \
     'Target = limine-snapper-sync' \
-    'Target = nvidia-utils' \
+    'Target = nvidia*-utils' \
+    'Target = lib32-nvidia*-utils' \
     'Target = systemd' \
     'Target = amd-ucode' \
     'Target = intel-ucode' \
@@ -1231,10 +1229,10 @@ done
 for entry_name in \
     zz-omen-acpi-s5-test-lts \
     zz-omen-acpi-combined-test-lts \
-    "zz-OMEN ACPI S5 LTS" \
-    "zz-OMEN ACPI Combined LTS" \
-    "zz-OMEN ACPI S5 VFIO" \
-    "zz-OMEN ACPI S5 VFIO LTS" \
+    "OMEN ACPI: S5 (LTS)" \
+    "OMEN ACPI: Combined (LTS)" \
+    "OMEN ACPI: S5 + VFIO" \
+    "OMEN ACPI: S5 + VFIO (LTS)" \
     zz-omen-acpi-s5-vfio-test-lts; do
     printf 'timeout: 5\n/CachyOS\n//%s\n' "$entry_name" \
         > "$pre_uninstall_fixture/esp/limine.conf"
@@ -1289,9 +1287,6 @@ python3 "$ROOT/tests/test_stock_recovery.py"
 printf 'multi-kernel entry checks...\n'
 python3 "$ROOT/tests/test_kernel_entries.py"
 python3 "$ROOT/tests/test_maintenance.py"
-
-printf 'SystemCMOS kernel packaging checks...\n'
-python3 "$ROOT/tests/test_kernel_packaging.py"
 
 printf 'interactive menu checks...\n'
 bash "$ROOT/tests/test_interactive_menus.sh"

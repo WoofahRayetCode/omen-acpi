@@ -1179,7 +1179,7 @@ for entry in evaluation_entries:
         score += 100
     if any(
         word in searchable
-        for word in ("fallback", "snapshot", "omen-acpi", "s5-test", "linux-cachyos-systemcmos")
+        for word in ("fallback", "snapshot", "omen-acpi", "s5-test")
     ):
         score -= 1000
 
@@ -2878,6 +2878,13 @@ pre_uninstall_check_action() {
     fi
 
     local reserved_titles=(
+        "OMEN ACPI: S5"
+        "OMEN ACPI: S5 (LTS)"
+        "OMEN ACPI: S5 + VFIO"
+        "OMEN ACPI: S5 + VFIO (LTS)"
+        "OMEN ACPI: Combined"
+        "OMEN ACPI: Combined (LTS)"
+        "OMEN ACPI: Stock Recovery"
         "zz-omen-acpi-s5-test"
         "zz-omen-acpi-s5-test-lts"
         "zz-omen-acpi-combined-test"
@@ -2890,16 +2897,25 @@ pre_uninstall_check_action() {
         "zz-OMEN ACPI S5"
         "zz-OMEN ACPI S5 LTS"
         "zz-OMEN ACPI Combined"
-        "zz-OMEN ACPI Combined + SystemCMOS"
         "zz-OMEN ACPI Combined LTS"
         "zz-OMEN ACPI stock recovery"
     )
     local entry_name
-    for entry_name in "${reserved_titles[@]}"; do
-        if grep -Eq -- "^[[:space:]]*/+\\+?${entry_name}[[:space:]]*$" "$config"; then
-            die "Reserved Limine entry is still present: $entry_name"
-        fi
-    done
+    entry_name="$(python3 - "$config" "${reserved_titles[@]}" <<'PY'
+from pathlib import Path
+import re
+import sys
+
+reserved = set(sys.argv[2:])
+for line in Path(sys.argv[1]).read_text().splitlines():
+    match = re.fullmatch(r"\s*/+\+?(.+?)\s*", line)
+    if match and match.group(1) in reserved:
+        print(match.group(1))
+        break
+PY
+)"
+    [[ -z "$entry_name" ]] \
+        || die "Reserved Limine entry is still present: $entry_name"
 
     log "Pre-uninstall check passed: all reserved Limine entry names are absent."
 }

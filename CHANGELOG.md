@@ -2,14 +2,8 @@
 
 ## Unreleased
 
-- Adds a checked overlay for CachyOS kernel packaging that emits matching
-  SystemCMOS kernel and headers split packages, enabling DKMS module builds.
-
-- Adds a Combined entry for the installed SystemCMOS kernel and tracks
-  stock-kernel clock checks across package updates and boots on board 8E35.
-
-- Includes the optional Linux 7.3.6 SystemCMOS patch and the OMEN 16-ap0053dx
-  clock-read results in the patch guide.
+- Simplifies the visible Limine titles to `OMEN ACPI: <profile>` while retaining
+  every previous owned title as a safe refresh migration alias.
 
 - Allows dependency installation when Pacman reports no pending upgrades with
   an empty status-1 query; preserves failures and their diagnostics, including

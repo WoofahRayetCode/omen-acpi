@@ -125,51 +125,6 @@ class MaintenanceTest(unittest.TestCase):
         return subprocess.run(["bash", str(script)], env=environment,
                               pass_fds=pass_fds, text=True, capture_output=True, timeout=15)
 
-    def test_rtc_observations(self):
-        good = subprocess.CompletedProcess([], 0, f"{maintenance.dt.date.today().year}:11:30:15:42:12:2047:1")
-        error = subprocess.CompletedProcess([], 1, "", "Input/output error")
-        message = r"No handler for Region [VRTC] [SystemCMOS]" + r" Aborting method \TAAD._GRT"
-        self.assertEqual(maintenance.rtc_read_result(good, ""), "clock works")
-        self.assertEqual(maintenance.rtc_read_result(error, message), "patch review needed")
-        self.assertEqual(maintenance.rtc_read_result(error, "unrelated"), "inconclusive")
-        self.assertEqual(maintenance.rtc_read_result(good, message), "inconclusive")
-
-    def test_new_kernel_waits_for_its_own_stock_boot(self):
-        release = os.uname().release
-        def put(name, data):
-            target = self.root / name
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(data)
-        put("sys/class/dmi/id/board_name", b"8E35")
-        put("sys/class/dmi/id/bios_version", b"F.13")
-        directory = f"usr/lib/modules/{release}"
-        put(directory + "/pkgbase", b"linux-cachyos")
-        put(directory + "/vmlinuz", b"first kernel")
-        put("proc/stat", b"btime 9999999999")
-        put("proc/cmdline", b"quiet")
-        put("proc/sys/kernel/tainted", b"0")
-        header = bytearray(36)
-        header[:4] = b"DSDT"
-        header[10:24] = b"HPQOEM8E35    "
-        header[24:28] = (0x01072009).to_bytes(4, "little")
-        put("sys/firmware/acpi/tables/DSDT", bytes(header))
-        receipt = self.root / "var/lib/omen-acpi-systemcmos/results.json"
-        def result():
-            return json.loads(receipt.read_text())[release]["result"]
-        with mock.patch.object(maintenance, "probe_rtc", return_value="clock works") as probe:
-            maintenance.rtc_inventory("rtc-pending")
-            self.assertEqual(result(), maintenance.RTC_PENDING)
-            probe.assert_not_called()
-            maintenance.rtc_inventory("rtc-verify")
-            self.assertEqual(result(), "clock works")
-            put(directory + "/vmlinuz", b"replacement kernel")
-            maintenance.rtc_inventory("rtc-pending")
-            self.assertEqual(result(), maintenance.RTC_PENDING)
-            put("proc/cmdline", b"omen_acpi.variant=combined")
-            maintenance.rtc_inventory("rtc-verify")
-            probe.assert_called_once()
-            self.assertEqual(result(), maintenance.RTC_PENDING)
-
     def test_install_remove_and_rollback(self):
         self.install_hooks()
         installed = self.hooks()
@@ -192,7 +147,7 @@ class MaintenanceTest(unittest.TestCase):
         maintenance.parents(legacy, create=True)
         legacy.write_bytes(old_source.read_bytes())
         before = self.hooks()
-        for point in ("0", "1", "2"):
+        for point in ("0", "1"):
             self.prepare()
             with mock.patch.dict(os.environ, OMEN_ACPI_TEST_FAIL_HOOK=point):
                 with self.assertRaises(maintenance.Failure):

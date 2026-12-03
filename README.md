@@ -28,11 +28,6 @@ remain available and unchanged.
 > prevent Linux from booting or cause instability, data loss, abnormal thermal
 > behaviour or the need for manual recovery.
 
-On HP OMEN board `8E35`, the ACPI clock can also fail with a `SystemCMOS`
-error in `\TAAD._GRT`. The `main` branch includes a tested Linux 7.3.6 kernel
-patch, an optional Combined boot entry, and a clock check for future stock
-kernel updates. See [Using the SystemCMOS kernel](#using-the-systemcmos-kernel).
-
 ## What the project changes
 
 The reference firmware exposed two separate problems:
@@ -177,7 +172,7 @@ round-trip verifiers are byte-identical to v2.4.0 and v2.3.0, so the v2.3.0
 hardware observations remain the applicable baseline; no broader hardware
 compatibility is claimed. Helpful additions in 2.5.0 include:
 
-- human-readable Limine titles (`zz-OMEN ACPI S5`, `zz-OMEN ACPI Combined`,
+- human-readable Limine titles (`OMEN ACPI: S5`, `OMEN ACPI: Combined`,
   and matching LTS / stock-recovery labels) with pre-2.5.0 machine-id titles
   kept as aliases that `omen-acpi refresh` rewrites in place;
 - clearer selected-entry `comment:` subtitles describing the S5 or Combined
@@ -366,191 +361,19 @@ The toolkit adds entries; it does not replace the normal ones.
 | `linux-cachyos`                                                | normal standard-kernel entry                                                            |
 | `linux-cachyos-lts`                                            | normal LTS entry, when installed                                                        |
 | `linux-cachyos-fallback`, `linux-cachyos-lts-fallback`         | normal fallbacks; detected but not cloned                                               |
-| `zz-OMEN ACPI S5`, `zz-OMEN ACPI S5 LTS`                       | S5-only override for standard/LTS                                                       |
-| `zz-OMEN ACPI Combined`, `zz-OMEN ACPI Combined LTS`           | Combined override for standard/LTS                                                      |
-| `linux-cachyos-systemcmos`                                     | patched kernel with the stock DSDT                                                      |
-| `zz-OMEN ACPI Combined + SystemCMOS`                           | patched kernel and its matching initramfs with the Combined DSDT                        |
-| `zz-OMEN ACPI stock recovery`                                  | emergency entry created from the trusted snapshot only when the normal entry is missing |
+| `OMEN ACPI: S5`, `OMEN ACPI: S5 (LTS)`                       | S5-only override for standard/LTS                                                       |
+| `OMEN ACPI: Combined`, `OMEN ACPI: Combined (LTS)`           | Combined override for standard/LTS                                                      |
+| `OMEN ACPI: Stock Recovery`                                  | emergency entry created from the trusted snapshot only when the normal entry is missing |
 
-Pre-2.5.0 titles (`zz-omen-acpi-s5-test` and the other machine-id names) remain
-recognised. `omen-acpi refresh` rewrites them to the labels above. The `zz-`
-prefix keeps the experimental entries after the stock `linux-cachyos*` names.
+Previous title formats, including the pre-2.5 machine-ID names and the later
+`zz-OMEN ACPI ...` labels, remain recognised. `omen-acpi refresh` rewrites them
+to the labels above while preserving the normal stock entries and their
+ordering.
 
 Each experimental entry reuses the stock kernel and ordered stock initramfs
 paths and prepends one variant-specific ACPI early CPIO.
 
-### Using the SystemCMOS kernel
-
-Follow [Install this fork from main](#install-this-fork-from-main), then install a separately built
-`linux-cachyos-systemcmos` kernel with matching external modules. The
-[kernel patch guide](patches/README.md#systemcmos-on-linux-736) covers source
-preparation and the stock-DSDT test. If external modules are built with DKMS,
-install the matching SystemCMOS headers package as well; the
-[DKMS setup notes](patches/README.md#enable-dkms-modules) explain the required
-build-tree checks. Once the patched kernel has its own Limine entry and the
-Combined variant is installed, run:
-
-```bash
-omen-acpi refresh combined
-omen-acpi status combined
-```
-
-Select **zz-OMEN ACPI Combined + SystemCMOS** in Limine. After boot, use
-`uname -r` to check the kernel release and `omen-acpi status combined` to
-confirm the active DSDT. Read the ACPI clock with
-`cat /sys/bus/platform/devices/ACPI000E:00/time`.
-
-On November 30, 2026, the HP OMEN 16-ap0053dx (board `8E35`, BIOS `F.13`)
-returned valid readings from both clocks on `7.3.6-3-cachyos-systemcmos` with
-the stock DSDT. The original SystemCMOS error cleared. The Combined DSDT also
-cleared the WQBZ buffer error in a separate boot on the standard kernel.
-The paired **Combined + SystemCMOS** entry subsequently booted on this machine.
-
-### NVIDIA BIOS queries on the paired entry
-
-The same machine booted the paired entry with an RTX 5060 Laptop GPU and
-NVIDIA open kernel modules 620.73.04 on November 30, 2026. Two successive
-builds of `linux-cachyos-systemcmos` isolated the startup assertions.
-
-| Package version | Boot result |
-| --- | --- |
-| `7.3.6-3.2` | The target-temperature assertion cleared. One platform-power-mode assertion remained. |
-| `7.3.6-3.3` | Both assertions cleared. The boot journal also had zero PPMD read failures and zero NVIDIA Xid errors. |
-
-On the `3.3` boot, the loaded NVIDIA module matched the tested build and
-`nvidia-smi` reported GPU temperature and power draw. Both packages report
-`7.3.6-3.1-cachyos-systemcmos` from `uname -r`.
-
-On both AC and battery power, the same machine completed the profile sequence
-Balanced → Power Saver → Performance → Balanced with `7.3.6-3.3`. After each
-switch, the firmware reported the expected setting (`low-power`, `performance`,
-then `balanced`), and `nvidia-smi` returned GPU temperature and power draw.
-
-The kernel logged one `s2idle` suspend/resume cycle on each power source.
-During the battery test, AC and USB power were offline and the laptop
-reported discharging before suspend and after wake.
-
-| Power source | Suspend entry to exit | Profile after wake | GPU temperature after wake | GPU power draw after wake |
-| --- | --- | --- | --- | --- |
-| AC | 35 seconds | Balanced | 43.4 °C | 25.0 W |
-| Battery | 33 seconds | Balanced | 41.0 °C | 16.86 W |
-
-The charger monitor recorded AC disconnecting at 09:13:14 PST and reconnecting
-at 09:13:36 PST. After unplugging, `nvidia-smi` reported 39.72 °C and 18.37 W
-and the battery reported discharging. After reconnecting, `nvidia-smi`
-reported 38.53 °C and 10.93 W, and a subsequent check confirmed charging.
-
-The RTX 5060 Laptop GPU ran the same 60-second CUDA compute test once on AC
-and once on battery with the Balanced profile.
-
-| Power source | Samples at or above 90% GPU utilization | Peak GPU utilization | Peak GPU temperature | Peak GPU power draw |
-| --- | --- | --- | --- | --- |
-| AC | 60 of 61 | 97% | 71.7 °C | 70.9 W |
-| Battery | 60 of 61 | 99% | 52.3 °C | 46.4 W |
-
-All 63 power-source checks during the battery run showed the laptop discharging
-with AC and USB power offline. In each run, all 262,144 output values matched
-their expected values, and `nvidia-smi` remained responsive afterward.
-
-In a separate 36.1-second run on the Balanced profile, the CUDA workload
-continued through a charger disconnect and reconnect, including about 16
-seconds on battery. GPU utilization samples bracketing each transition were:
-
-| Charger event | Time (PST) | GPU utilization before | GPU utilization after |
-| --- | --- | --- | --- |
-| Unplugged | 09:25:27 | 97% | 88% |
-| Reconnected | 09:25:43 | 97% | 98% |
-
-All 262,144 output values matched expectations. After the run, `nvidia-smi`
-responded and the battery resumed charging.
-
-With the Balanced profile active, the laptop completed one `s2idle` cycle
-under CUDA load on each power source.
-
-| Power source | GPU utilization before suspend | Suspend entry to exit | New GPU kernel launches in the first eight seconds of post-wake testing |
-| --- | --- | --- | --- |
-| AC | 98% | 32 seconds | 33,486 |
-| Battery | 99% | 33 seconds | 45,847 |
-
-In each test, the same process used its original CUDA context after wake to
-clear the output buffer and submit new work. All 262,144 output values matched
-expectations, and `nvidia-smi` remained responsive. During the battery test,
-the laptop reported discharging with AC and USB power offline before suspend,
-after wake, and when the workload finished.
-
-With Balanced active, the laptop completed three consecutive `s2idle` cycles
-on AC and another three on battery under CUDA load. In each three-cycle run,
-one process retained its original CUDA context through every wake.
-
-| Power source | Cycle | GPU utilization before suspend | Suspend entry to exit | New GPU kernel launches in eight seconds after wake |
-| --- | --- | --- | --- | --- |
-| AC | 1 | 97% | 32 seconds | 61,494 |
-| AC | 2 | 96% | 33 seconds | 62,857 |
-| AC | 3 | 96% | 33 seconds | 62,876 |
-| Battery | 1 | 98% | 33 seconds | 56,600 |
-| Battery | 2 | 99% | 33 seconds | 52,878 |
-| Battery | 3 | 96% | 33 seconds | 18,766 |
-
-After each wake, the process cleared its output buffer, ran new GPU work,
-and verified all 262,144 output values. `nvidia-smi` responded after every
-cycle. Before and after each cycle, AC was online during the AC run. During
-the battery run, the same checks showed the laptop discharging with AC and
-USB power offline.
-
-The laptop also changed power sources during two `s2idle` cycles under CUDA
-load. Power readings immediately before suspend and on the first check after
-wake confirmed each transition.
-
-| Before suspend | After wake | GPU utilization before suspend | Suspend entry to exit | New GPU kernel launches in eight seconds after wake |
-| --- | --- | --- | --- | --- |
-| AC, charging | Battery, discharging | 96% | 49 seconds | 56,937 |
-| Battery, discharging | AC, charging | 99% | 46 seconds | 12,360 |
-
-In both battery readings, AC and USB power were offline. In each test, the
-original process retained its CUDA context, cleared its output buffer, and
-verified all 262,144 newly computed values after wake. `nvidia-smi` responded
-after both runs.
-
-The laptop switched power profiles during two continuous 60-second CUDA runs,
-one on AC and one on battery. The firmware reported the expected setting after
-each switch. GPU utilization readings before and after each switch were:
-
-| Profile change | Firmware setting | AC utilization (before → after) | Battery utilization (before → after) |
-| --- | --- | --- | --- |
-| Balanced → Power Saver | `low-power` | 96% → 95% | 99% → 99% |
-| Power Saver → Performance | `performance` | 95% → 96% | 99% → 96% |
-| Performance → Balanced | `balanced` | 96% → 96% | 96% → 95% |
-
-The AC run completed 469,652 GPU kernel launches with AC online in all 66
-checks. The battery run completed 300,453 launches, and all 63 checks showed
-the laptop discharging with AC and USB power offline. In each run, all 262,144
-output values matched expectations, `nvidia-smi` responded afterward, and the
-laptop finished in its original Balanced profile.
-
-**Hardware validation result.** On this HP OMEN with BIOS `F.13`, package
-`7.3.6-3.3`, and NVIDIA driver `620.73.04`, neither targeted BIOS assertion
-recurred during the documented tests. The kernel journal showed zero
-target-temperature or platform-power-mode assertions, PPMD read failures,
-or NVIDIA Xid errors across startup, profile and charger changes, CUDA
-workloads, and 12 documented suspend/resume cycles.
-
-The [NVIDIA patch guide](patches/README.md#nvidia-open-kernel-modules-6207304)
-covers applying the cumulative driver patch and checking the boot journal.
-
 ## Keeping entries current through updates
-
-On board `8E35`, a newly installed standard or LTS kernel image appears in
-`omen-acpi doctor` as **awaiting verification**. Boot that kernel's ordinary
-stock entry to let `omen-acpi-systemcmos.service` check its ACPI clock.
-
-| Doctor result | Meaning |
-| --- | --- |
-| **clock works** | The ACPI clock returned a plausible timestamp. |
-| **patch review needed** | The read failed with an I/O error and reproduced the missing VRTC handler and `_GRT` diagnostics. Review the patch for this kernel release. |
-| **inconclusive** | The check could not establish either outcome. It retries on the next eligible boot. |
-
-Run `journalctl -b -u omen-acpi-systemcmos.service` for the current boot's
-check. Kernel rebuilds are manual.
 
 Installation adds two owned maintenance hooks:
 
@@ -628,11 +451,13 @@ omen-acpi refresh all
 ```
 
 The Limine post hook runs this refresh after entry regeneration. The final ALPM
-hook also covers `linux-cachyos` / LTS (and their NVIDIA-open and headers
-packages), `mkinitcpio`, Limine-related packages, `nvidia-utils`, `systemd`,
-`*-dkms` / `*-dkms-git`, CPU microcode and `linux-firmware*`. This includes DKMS
-rebuilds that leave the kernel package unchanged. Hooks report conflicts without
-aborting the update; inspect `omen-acpi doctor` when a warning appears.
+hook covers the `linux-cachyos*` package family (including custom headers and
+module splits), `mkinitcpio`, Limine-related packages, current and legacy
+`nvidia*-utils` branches, matching 32-bit userspace packages, `systemd`,
+`*-dkms` / `*-dkms-git`, CPU microcode and `linux-firmware*`. This includes
+renamed package splits and DKMS rebuilds that leave the kernel package
+unchanged. Hooks report conflicts without aborting the update; inspect
+`omen-acpi doctor` when a warning appears.
 
 Refresh adds a newly installed standard/LTS entry, updates changed references
 and removes only obsolete owned entries. Modified or mixed state is reported as

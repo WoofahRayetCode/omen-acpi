@@ -118,8 +118,8 @@ above and does not promote `s5-vfio` to a supported stock variant.
 Interpretation: under permanent VFIO, stock `s5` is expected to leave
 `PG00._OFF()` inert because nothing arms `NVDE`. The cool post-shutdown chassis
 after an `s5-vfio` boot is practical evidence that the experimental `NVDE=1`
-path is doing useful work on this host. Keep using `zz-OMEN ACPI S5 VFIO` for
-VFIO daily shutdowns; do not treat plain `zz-OMEN ACPI S5` as sufficient while
+path is doing useful work on this host. Keep using `OMEN ACPI: S5 + VFIO` for
+VFIO daily shutdowns; do not treat plain `OMEN ACPI: S5` as sufficient while
 the dGPU stays host-unbound.
 
 ## Not validated
