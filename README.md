@@ -145,24 +145,24 @@ without flashing the BIOS or replacing the normal entries.
 The maintained checkout is currently exercised on this system (inventory
 captured 2026-12-04):
 
-| Property           | Value                                                                    |
-| ------------------ | ------------------------------------------------------------------------ |
-| Laptop             | HP OMEN MAX 16                                                           |
-| Product SKU        | `BP1Q1UA#ABA`                                                            |
-| DMI product        | `OMEN Gaming Laptop 16-ap0xxx`                                           |
-| Mainboard          | `8E35` (`99.24`)                                                        |
-| BIOS               | `F.13` (AMI, 2026-05-13)                                                |
-| CPU                | AMD Ryzen 9 8940HX, 16 cores / 32 threads                                |
-| Integrated graphics | AMD Radeon 610M                                                         |
-| Discrete graphics  | NVIDIA GeForce RTX 5060 Max-Q / Mobile, GB206M (`10de:2d19`)              |
-| Graphics mode      | hybrid firmware mode                                                     |
-| Memory             | 32 GB nominal (30 GiB reported by Linux)                                 |
-| Display            | AU Optronics 1920x1200 16:10, 60-144 Hz                                 |
-| Storage            | 1 TB Samsung NVMe plus 2 TB Sabrent Rocket Q4 NVMe                        |
-| Distribution       | CachyOS Linux rolling                                                    |
-| Active kernel      | `7.3.7-2-cachyos`                                                       |
-| ESP / bootloader   | `/boot` / Limine                                                         |
-| Secure Boot        | disabled                                                                 |
+| Property            | Value                                                        |
+| ------------------- | ------------------------------------------------------------ |
+| Laptop              | HP OMEN MAX 16                                               |
+| Product SKU         | `BP1Q1UA#ABA`                                                |
+| DMI product         | `OMEN Gaming Laptop 16-ap0xxx`                               |
+| Mainboard           | `8E35` (`99.24`)                                             |
+| BIOS                | `F.13` (AMI, 2026-05-13)                                     |
+| CPU                 | AMD Ryzen 9 8940HX, 16 cores / 32 threads                    |
+| Integrated graphics | AMD Radeon 610M                                              |
+| Discrete graphics   | NVIDIA GeForce RTX 5060 Max-Q / Mobile, GB206M (`10de:2d19`) |
+| Graphics mode       | hybrid firmware mode                                         |
+| Memory              | 32 GB nominal (30 GiB reported by Linux)                     |
+| Display             | AU Optronics 1920x1200 16:10, 60-144 Hz                      |
+| Storage             | 1 TB Samsung NVMe plus 2 TB Sabrent Rocket Q4 NVMe           |
+| Distribution        | CachyOS Linux rolling                                        |
+| Active kernel       | `7.3.7-2-cachyos`                                            |
+| ESP / bootloader    | `/boot` / Limine                                             |
+| Secure Boot         | disabled                                                     |
 
 This inventory records the machine currently running the fork. It is not, by
 itself, a claim that every SKU or component combination has received the full
