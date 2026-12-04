@@ -186,6 +186,34 @@ class MaintenanceTest(unittest.TestCase):
         with redirect_stdout(io.StringIO()):
             self.assertEqual(maintenance.status(self.source), 0)
 
+    def test_upgrade_removes_exact_obsolete_owned_hooks(self):
+        for name, relative in maintenance.OBSOLETE_HOOKS.items():
+            target = maintenance.rooted(name)
+            previous = self.previous / relative
+            maintenance.parents(target, create=True)
+            previous.parent.mkdir(parents=True, exist_ok=True)
+            content = f"owned previous {Path(name).name}\n".encode()
+            target.write_bytes(content)
+            previous.write_bytes(content)
+        self.install_hooks()
+        self.assertTrue(all(maintenance.rooted(name).exists() is False
+                            for name in maintenance.OBSOLETE_HOOKS))
+        maintenance.apply(self.transaction, rollback=True)
+        self.assertTrue(all(maintenance.rooted(name).exists()
+                            for name in maintenance.OBSOLETE_HOOKS))
+
+    def test_upgrade_preserves_modified_obsolete_hook(self):
+        name, relative = next(iter(maintenance.OBSOLETE_HOOKS.items()))
+        target = maintenance.rooted(name)
+        previous = self.previous / relative
+        maintenance.parents(target, create=True)
+        previous.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("locally modified\n")
+        previous.write_text("previous owned content\n")
+        with self.assertRaisesRegex(maintenance.Failure, "modified obsolete"):
+            self.prepare()
+        self.assertEqual(target.read_text(), "locally modified\n")
+
     def test_all_variants_record_failure_without_failing_update(self):
         self.variants()
         result = self.auto({"TEST_FAIL_VARIANT": "combined", "HOOK_CALLER": "limine-mkinitcpio-install"})
@@ -204,7 +232,7 @@ class MaintenanceTest(unittest.TestCase):
         lock.parent.mkdir(mode=0o700)
         with lock.open("w") as stream:
             fcntl.flock(stream, fcntl.LOCK_EX)
-            result = self.auto()
+            result = self.auto({"OMEN_ACPI_AUTOMATIC_LOCK_WAIT_SECONDS": "0"})
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse((self.root / "calls").exists())
         for variant in maintenance.VARIANTS:
@@ -258,13 +286,33 @@ class MaintenanceTest(unittest.TestCase):
         toolkit.parent.mkdir(mode=0o700)
         with toolkit.open("a") as stream:
             fcntl.flock(stream, fcntl.LOCK_EX)
-            result = self.auto()
+            result = self.auto({"OMEN_ACPI_AUTOMATIC_LOCK_WAIT_SECONDS": "0"})
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse((self.root / "calls").exists())
         for variant in maintenance.VARIANTS:
             self.assertEqual(json.loads(maintenance.health_path(variant).read_text())["exit_code"], 75)
         with (self.root / "run/lock/boot-partition.lock").open("a") as stream:
             fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+    def test_automatic_refresh_waits_for_transient_lock_contention(self):
+        import fcntl
+        import threading
+        import time
+        self.variants()
+        lock = self.root / "run/lock/boot-partition.lock"
+        lock.parent.mkdir(mode=0o700)
+        with lock.open("w") as stream:
+            fcntl.flock(stream, fcntl.LOCK_EX)
+            releaser = threading.Thread(target=lambda: (time.sleep(0.2), fcntl.flock(
+                stream, fcntl.LOCK_UN)))
+            releaser.start()
+            result = self.auto({"OMEN_ACPI_AUTOMATIC_LOCK_WAIT_SECONDS": "2"})
+            releaser.join()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.root / "calls").read_text().splitlines(),
+                         list(maintenance.VARIANTS))
+        for variant in maintenance.VARIANTS:
+            self.assertEqual(json.loads(maintenance.health_path(variant).read_text())["exit_code"], 0)
 
     def test_recursive_toolkit_operation_is_skipped(self):
         self.variants()

@@ -137,7 +137,7 @@ trap 'on_signal HUP' HUP
 trap 'on_signal TERM' TERM
 
 valid_version() {
-    [[ "$1" =~ ^(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})$ ]]
+    [[ "$1" =~ ^[0-9]{1,9}\.[0-9]{1,9}\.[0-9]{1,9}$ ]]
 }
 
 version_relation() {
@@ -179,7 +179,7 @@ downloads_directory() {
 version_from_archive_name() {
     local filename="$1"
 
-    if [[ "$filename" =~ ^omen-acpi-toolkit-v((0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8}))\.tar\.gz$ ]]; then
+    if [[ "$filename" =~ ^omen-acpi-toolkit-v([0-9]{1,9}\.[0-9]{1,9}\.[0-9]{1,9})\.tar\.gz$ ]]; then
         printf '%s\n' "${BASH_REMATCH[1]}"
         return 0
     fi

@@ -24,6 +24,11 @@ HOOKS = {
     "/etc/pacman.d/hooks/99-omen-acpi-refresh.hook": ("alpm/99-omen-acpi-refresh.hook", 0o644),
     "/etc/boot/hooks/post.d/85-omen-acpi-refresh": ("alpm/85-omen-acpi-refresh", 0o755),
 }
+OBSOLETE_HOOKS = {
+    "/etc/systemd/system/omen-acpi-systemcmos.service": "alpm/omen-acpi-systemcmos.service",
+    "/etc/systemd/system/multi-user.target.d/70-omen-acpi-systemcmos.conf":
+        "alpm/70-omen-acpi-systemcmos.conf",
+}
 LEGACY = "/usr/share/libalpm/hooks/90-omen-acpi-refresh.hook"
 
 
@@ -142,6 +147,16 @@ def prepare(source: Path, previous: Path, transaction: Path, remove: bool = Fals
         records.append({"path": name, "before": encoded(before),
                         "after": encoded(None if remove else new),
                         "mode": mode, "before_mode": stat.S_IMODE(target.stat().st_mode) if before is not None else mode})
+    for name, relative in OBSOLETE_HOOKS.items():
+        target = rooted(name)
+        before = read_optional(target)
+        if before is None:
+            continue
+        prior = read_optional(previous / relative)
+        if prior is None or before != prior:
+            raise Failure(f"foreign or modified obsolete maintenance hook: {target}")
+        records.append({"path": name, "before": encoded(before), "after": None,
+                        "mode": 0o644, "before_mode": stat.S_IMODE(target.stat().st_mode)})
     legacy = rooted(LEGACY)
     before = read_optional(legacy)
     if before is not None:
@@ -162,7 +177,7 @@ def load_transaction(transaction: Path) -> dict:
     if data["schema"] != 1 or len({record["path"] for record in data["records"]}) != len(data["records"]):
         raise Failure("invalid hook transaction")
     for record in data["records"]:
-        if record["path"] not in (*HOOKS, LEGACY):
+        if record["path"] not in (*HOOKS, *OBSOLETE_HOOKS, LEGACY):
             raise Failure("unexpected hook transaction path")
     return data
 
@@ -199,7 +214,8 @@ def apply(transaction: Path, rollback: bool = False) -> None:
         if not rollback and os.environ.get("OMEN_ACPI_TESTING") == "1" and os.environ.get("OMEN_ACPI_TEST_FAIL_HOOK") == str(index):
             raise Failure("injected hook transaction failure")
     if rollback:
-        allowed = {str(parent) for name in HOOKS for parent in rooted(name).parents if str(parent) != str(rooted('/'))}
+        allowed = {str(parent) for name in (*HOOKS, *OBSOLETE_HOOKS)
+                   for parent in rooted(name).parents if str(parent) != str(rooted('/'))}
         for name in reversed(data["created_directories"]):
             if name not in allowed:
                 raise Failure("unexpected rollback directory")

@@ -10,7 +10,7 @@ export PATH="/usr/bin:/bin"
 # Manage separate S5-only and combined Limine entries for the reference or an
 # explicitly opted-in machine. The normal CachyOS entry is never replaced.
 
-readonly VERSION="2.5.0"
+readonly VERSION="2026.1204.1"
 readonly SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 readonly BOOT_PROBE="$SCRIPT_DIR/00-probe-boot.sh"
 readonly KERNEL_ENTRIES="$SCRIPT_DIR/05-kernel-entries.py"

@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Simplifies release identification to calendar versions in `YYYY.MMDD.BUILD`
+  form, so every dated build has a distinct updater identity.
+
+## 2026.1204.1 - 2026-12-04
+
+- Waits briefly for concurrent automatic
+  refresh holders, avoiding false lock-contention failures after Limine and
+  kernel transactions. Upgrades now transactionally remove exact owned
+  SystemCMOS service/drop-in files left by the withdrawn experimental release,
+  while preserving modified files for manual review.
+
 - Simplifies the visible Limine titles to `OMEN ACPI: <profile>` while retaining
   every previous owned title as a safe refresh migration alias.
 

@@ -27,9 +27,13 @@ import subprocess
 import sys
 import tempfile
 
-VERSION = "2.5.0"
-OWNED_SNAPSHOT_VERSIONS = {"2.1.10", "2.1.11", "2.2.0", "2.3.0", "2.4.0", "2.5.0"}
-TRUSTED_SNAPSHOT_VERSIONS = {"2.1.11", "2.2.0", "2.3.0", "2.4.0", "2.5.0"}
+VERSION = "2026.1204.1"
+OWNED_SNAPSHOT_VERSIONS = {
+    "2.1.10", "2.1.11", "2.2.0", "2.3.0", "2.4.0", "2.5.0", VERSION
+}
+TRUSTED_SNAPSHOT_VERSIONS = {
+    "2.1.11", "2.2.0", "2.3.0", "2.4.0", "2.5.0", VERSION
+}
 SCHEMA = 1
 ENTRY = "OMEN ACPI: Stock Recovery"
 LEGACY_ENTRIES = (

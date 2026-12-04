@@ -4,7 +4,12 @@
 # Shared lock order: Limine boot partition (200), then toolkit state (9).
 
 omen_acpi_acquire_locks() {
-    local prefix='' owner=0 path parent descriptor inherited identity actual
+    local prefix='' owner=0 path parent descriptor inherited identity actual lock_wait
+    lock_wait="${OMEN_ACPI_AUTOMATIC_LOCK_WAIT_SECONDS:-10}"
+    if [[ ! "$lock_wait" =~ ^[0-9]+$ ]] || (( 10#$lock_wait > 60 )); then
+        printf 'ERROR: invalid automatic lock wait: %s\n' "$lock_wait" >&2
+        return 1
+    fi
     if [[ "${OMEN_ACPI_TESTING:-0}" == 1 && -n "${OMEN_ACPI_TEST_ROOT:-}" ]]; then
         prefix="$OMEN_ACPI_TEST_ROOT"
         owner="$(id -u)"
@@ -56,7 +61,8 @@ omen_acpi_acquire_locks() {
                 exec 9>>"$path" || return 1
             fi
             if [[ "${OMEN_ACPI_AUTOMATIC:-0}" == 1 ]]; then
-                flock -n "$descriptor" || { printf 'WARNING: OMEN ACPI lock contention: %s\n' "$path" >&2; return 75; }
+                flock -w "$lock_wait" "$descriptor" \
+                    || { printf 'WARNING: OMEN ACPI lock contention: %s\n' "$path" >&2; return 75; }
             else
                 flock -x "$descriptor" || return 1
             fi
